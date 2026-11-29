@@ -24,31 +24,30 @@ namespace Color {
     const std::string LIGHT_MAGENTA = "\033[95m";
     const std::string LIGHT_CYAN = "\033[96m";
     const std::string LIGHT_WHITE = "\033[97m";
-}
 
-enum Background {
-    BG_BLACK   = 0,
-    BG_BLUE    = 1,
-    BG_GREEN   = 2,
-    BG_CYAN    = 3,
-    BG_RED     = 4,
-    BG_MAGENTA = 5,
-    BG_YELLOW  = 6,
-    BG_WHITE   = 7,
-    BG_GRAY    = 8
-};
+    enum Background {
+        BG_BLACK = 0,
+        BG_BLUE = 1,
+        BG_GREEN = 2,
+        BG_CYAN = 3,
+        BG_RED = 4,
+        BG_MAGENTA = 5,
+        BG_YELLOW = 6,
+        BG_WHITE = 7,
+        BG_GRAY = 8
+    };
 
-inline void setBackground(int bgCode) {
+    inline void setBackground(int bgCode) {
 #ifdef _WIN32
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    SetConsoleTextAttribute(hConsole, (bgCode << 4) | 7);
+        HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+        SetConsoleTextAttribute(hConsole, (bgCode << 4) | 7);
 #endif
-}
+    }
 
-inline void resetBackground() {
+    inline void resetBackground() {
 #ifdef _WIN32
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    SetConsoleTextAttribute(hConsole, 7);
+        HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+        SetConsoleTextAttribute(hConsole, 7);
 #endif
+    }
 }
-

@@ -136,6 +136,7 @@
     <ClCompile Include="src\command\commands\CollectResourceCommand.cpp" />
     <ClCompile Include="src\command\commands\CreateUnitCommand.cpp" />
     <ClCompile Include="src\command\commands\DistributeResourcesCommand.cpp" />
+    <ClCompile Include="src\command\commands\EndTurnCommand.cpp" />
     <ClCompile Include="src\command\commands\HealCommand.cpp" />
     <ClCompile Include="src\command\commands\MoveUnitCommand.cpp" />
     <ClCompile Include="src\command\commands\ProduceUnitCommand.cpp" />
@@ -150,6 +151,7 @@
     <ClCompile Include="src\handler\handlers\CollectHandler.cpp" />
     <ClCompile Include="src\handler\handlers\CreateHandler.cpp" />
     <ClCompile Include="src\handler\handlers\DistributeHandler.cpp" />
+    <ClCompile Include="src\handler\handlers\EndTurnHandler.cpp" />
     <ClCompile Include="src\handler\handlers\HealHandler.cpp" />
     <ClCompile Include="src\handler\handlers\LoggerHandler.cpp" />
     <ClCompile Include="src\handler\handlers\MapHandler.cpp" />
@@ -194,6 +196,7 @@
     <ClInclude Include="include\command\commands\CollectResourceCommand.h" />
     <ClInclude Include="include\command\commands\CreateUnitCommand.h" />
     <ClInclude Include="include\command\commands\DistributeResourcesCommand.h" />
+    <ClInclude Include="include\command\commands\EndTurnCommand.h" />
     <ClInclude Include="include\command\commands\HealCommand.h" />
     <ClInclude Include="include\command\commands\MoveUnitCommand.h" />
     <ClInclude Include="include\command\commands\ProduceUnitCommand.h" />
@@ -220,6 +223,7 @@
     <ClInclude Include="include\handler\handlers\CollectHandler.h" />
     <ClInclude Include="include\handler\handlers\CreateHandler.h" />
     <ClInclude Include="include\handler\handlers\DistributeHandler.h" />
+    <ClInclude Include="include\handler\handlers\EndTurnHandler.h" />
     <ClInclude Include="include\handler\handlers\HealHandler.h" />
     <ClInclude Include="include\handler\handlers\LoggerHandler.h" />
     <ClInclude Include="include\handler\handlers\MapHandler.h" />

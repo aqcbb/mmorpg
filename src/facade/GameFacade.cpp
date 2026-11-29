@@ -189,6 +189,12 @@ void GameFacade::renderMap() const {
     int width = terrainMgr->getWidth();
     int height = terrainMgr->getHeight();
 
+    int globalBg = Color::BG_BLACK;
+    if (timeMgr.getTime() == TimeOfDay::Morning) globalBg = Color::BG_CYAN;
+    else if (timeMgr.getTime() == TimeOfDay::Day) globalBg = Color::BG_BLACK;
+    else if (timeMgr.getTime() == TimeOfDay::Evening) globalBg = Color::BG_RED;
+    else if (timeMgr.getTime() == TimeOfDay::Night) globalBg = Color::BG_BLUE;
+
     std::cout << "Day " << timeMgr.getDay()
         << " | " << timeMgr.getTimeString()
         << " | Turn " << timeMgr.getTurn() << "\n";
@@ -244,10 +250,42 @@ void GameFacade::renderMap() const {
 
             auto terr = terrainMgr->getTerrainAt(x, y);
             char sym = terr->getSymbol();
-            if (sym == '.') std::cout << Color::LIGHT_GREEN << '.' << Color::RESET;
-            else if (sym == '^') std::cout << Color::GREEN << '^' << Color::RESET;
-            else if (sym == '~') std::cout << Color::BLUE << '~' << Color::RESET;
-            else if (sym == 'M') std::cout << Color::GRAY << 'M' << Color::RESET;
+
+            int bg = globalBg;
+            std::string textColor = Color::WHITE;
+            if (timeMgr.getTime() == TimeOfDay::Night) {
+                textColor = Color::CYAN;
+            }
+            else if (timeMgr.getTime() == TimeOfDay::Evening) {
+                textColor = Color::YELLOW;
+            }
+            else if (timeMgr.getTime() == TimeOfDay::Morning) {
+                textColor = Color::LIGHT_YELLOW;
+            }
+            else {
+                textColor = Color::WHITE;
+            }
+            
+            if (sym == '.') {
+                Color::setBackground(Color::BG_GREEN);
+                std::cout << textColor << '.' << Color::RESET;
+                Color::resetBackground();
+            }
+            else if (sym == '^') {
+                Color::setBackground(Color::BG_GREEN);
+                std::cout << textColor << '^' << Color::RESET;
+                Color::resetBackground();
+            }
+            else if (sym == '~') {
+                Color::setBackground(Color::BG_BLUE);
+                std::cout << textColor << '~' << Color::RESET;
+                Color::resetBackground();
+            }
+            else if (sym == 'M') {
+                Color::setBackground(Color::BG_GRAY);
+                std::cout << textColor << 'M' << Color::RESET;
+                Color::resetBackground();
+            }
             else std::cout << sym;
         }
         std::cout << '\n';
