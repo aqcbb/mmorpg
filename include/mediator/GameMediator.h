@@ -2,7 +2,7 @@
 #include <memory>
 #include <string>
 #include "core/UnitType.h"
-#include "core/TimeManager.h"
+#include "manager/TimeManager.h"
 #include "terrain/TerrainMap.h"
 #include "logging/ILogger.h"
 #include "neutral/NeutralObject.h"

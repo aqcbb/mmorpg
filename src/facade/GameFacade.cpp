@@ -195,7 +195,7 @@ void GameFacade::renderMap() const {
     else if (timeMgr.getTime() == TimeOfDay::Evening) globalBg = Color::BG_RED;
     else if (timeMgr.getTime() == TimeOfDay::Night) globalBg = Color::BG_BLUE;
 
-    std::cout << "Day " << timeMgr.getDay()
+    std::cout << "\tDay " << timeMgr.getDay()
         << " | " << timeMgr.getTimeString()
         << " | Turn " << timeMgr.getTurn() << "\n";
 
@@ -254,7 +254,7 @@ void GameFacade::renderMap() const {
             int bg = globalBg;
             std::string textColor = Color::WHITE;
             if (timeMgr.getTime() == TimeOfDay::Night) {
-                textColor = Color::CYAN;
+                textColor = Color::BLUE;
             }
             else if (timeMgr.getTime() == TimeOfDay::Evening) {
                 textColor = Color::YELLOW;
@@ -277,7 +277,7 @@ void GameFacade::renderMap() const {
                 Color::resetBackground();
             }
             else if (sym == '~') {
-                Color::setBackground(Color::BG_BLUE);
+                Color::setBackground(Color::BG_CYAN);
                 std::cout << textColor << '~' << Color::RESET;
                 Color::resetBackground();
             }
