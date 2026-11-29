@@ -32,6 +32,7 @@ public:
     void produceUnit(int buildingId, UnitType type);
     void getStats() const;
     void spawnObject(const std::string& type, int x, int y);
+    void endTurn();
 
     void executeCommand(std::shared_ptr<Command> cmd);
     void undoLastCommand() {

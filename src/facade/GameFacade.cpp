@@ -21,6 +21,7 @@
 #include "command/commands/ProduceUnitCommand.h"
 #include "command/commands/StatsCommand.h"
 #include "command/commands/SpawnObjectCommand.h"
+#include "command/commands/EndTurnCommand.h"
 
 #include "handler/handlers/CreateHandler.h"
 #include "handler/handlers/MoveHandler.h"
@@ -35,6 +36,7 @@
 #include "handler/handlers/DistributeHandler.h"
 #include "handler/handlers/LoggerHandler.h"
 #include "handler/handlers/SpawnObjectHandler.h"
+#include "handler/handlers/EndTurnHandler.h"
 
 #include <iostream>
 
@@ -55,6 +57,7 @@ void GameFacade::init() {
     auto mapHandler = std::make_shared<MapHandler>(shared_from_this());
     auto loggerHandler = std::make_shared<LoggerHandler>(shared_from_this());
     auto spawnObjectHandler = std::make_shared<SpawnObjectHandler>(shared_from_this());
+    auto endTurnHandler = std::make_shared<EndTurnHandler>(shared_from_this());
 
     create->setNext(move);
     move->setNext(attack);
@@ -67,7 +70,8 @@ void GameFacade::init() {
     research->setNext(produce);
     produce->setNext(stats);
     stats->setNext(mapHandler);
-    mapHandler->setNext(loggerHandler);
+    mapHandler->setNext(endTurnHandler);
+    endTurnHandler->setNext(loggerHandler);
     loggerHandler->setNext(nullptr);
 
     handlerChain_ = create;
@@ -168,6 +172,10 @@ void GameFacade::getStats() const {
 
 void GameFacade::spawnObject(const std::string& type, int x, int y) {
     executeCommand(std::make_shared<SpawnObjectCommand>(mediator_, type, x, y));
+}
+
+void GameFacade::endTurn() {
+    executeCommand(std::make_shared<EndTurnCommand>(mediator_));
 }
 
 void GameFacade::renderMap() const {
