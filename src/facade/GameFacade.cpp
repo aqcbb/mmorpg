@@ -37,6 +37,7 @@
 #include "handler/handlers/LoggerHandler.h"
 #include "handler/handlers/SpawnObjectHandler.h"
 #include "handler/handlers/EndTurnHandler.h"
+#include "handler/handlers/HelpHandler.h"
 
 #include <iostream>
 
@@ -58,6 +59,7 @@ void GameFacade::init() {
     auto loggerHandler = std::make_shared<LoggerHandler>(shared_from_this());
     auto spawnObjectHandler = std::make_shared<SpawnObjectHandler>(shared_from_this());
     auto endTurnHandler = std::make_shared<EndTurnHandler>(shared_from_this());
+    auto helpHandler = std::make_shared<HelpHandler>(shared_from_this());
 
     create->setNext(move);
     move->setNext(attack);
@@ -72,7 +74,8 @@ void GameFacade::init() {
     stats->setNext(mapHandler);
     mapHandler->setNext(endTurnHandler);
     endTurnHandler->setNext(loggerHandler);
-    loggerHandler->setNext(nullptr);
+    loggerHandler->setNext(helpHandler);
+    helpHandler->setNext(nullptr);
 
     handlerChain_ = create;
 }
@@ -85,8 +88,10 @@ void GameFacade::executeCommand(std::shared_ptr<Command> cmd) {
 }
 
 void GameFacade::processInput(const std::string& input) {
-    if (!handlerChain_ || !handlerChain_->handle(input)) {
-        std::cout << "[Facade] Unknown or invalid command: " << input << "\n";
+    if (!input.empty()) {
+        if (!handlerChain_ || !handlerChain_->handle(input)) {
+            std::cout << "[Facade] Unknown command. Type 'help' for available commands.\n";
+        }
     }
 
     #ifdef _WIN32
@@ -95,12 +100,8 @@ void GameFacade::processInput(const std::string& input) {
     system("clear");
     #endif
 
-    renderMap();
-
-    if (input.find("stats") == 0) {
-        mediator_->getStats();
-    }
-    else {
+    if (input != "help" && input != "stats") {
+        renderMap();
         if (logger_ && logger_->isConsole()) {
             std::cout << "\n(!) RECENT LOGS\n";
             for (const auto& log : logger_->getRecentLogs()) {
@@ -108,21 +109,16 @@ void GameFacade::processInput(const std::string& input) {
             }
         }
 
-        std::cout << "\n[COMMANDS]\n";
-        std::cout << "  create unit <type> at <x>,<y>   (infantry, scout, tank, worker, medic, archer, mage)\n";
-        std::cout << "  move unit <id> to <x>,<y>\n";
-        std::cout << "  attack unit <id> target <id>\n";
-        std::cout << "  build <type> at <x>,<y>         (barracks, powerplant, laboratory, warehouse, hospital)\n";
-        std::cout << "  produce <type> in <buildingId>\n";
-        std::cout << "  collect unit <id> from <resourceId>\n";
-        std::cout << "  distribute <resource> to <target> <amount>\n";
-        std::cout << "  research <techId>\n";
-        std::cout << "  spawn object <type> at <x>,<y>  (chest, trap, altar, source)\n";
-        std::cout << "  stats\n";
-        std::cout << "  map\n";
-        std::cout << "  set_logger <console|file|null>\n";
-        std::cout << "  set_format <text|json|csv>\n";
-        std::cout << "  exit\n";
+        std::cout << "\n[COMMANDS]\n"
+            << "help  (show all available commands)\n"
+            << "stats (show game statistics)\n"
+            << "exit  (quit game)\n\n";
+    }
+    else if (input == "stats") {
+        mediator_->getStats();
+    }
+    else if (input == "help") {
+        handlerChain_->handle(input);
     }
 
     std::cout << "> ";
