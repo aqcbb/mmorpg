@@ -35,12 +35,6 @@ std::shared_ptr<Building> BuildingManager::buildBuilding(const std::string& type
     return b;
 }
 
-void BuildingManager::startResearch(const std::string& techId) {
-    if (logger_) {
-        logger_->log(LogEvent("INFO", "BASE", "Research started: " + techId));
-    }
-}
-
 void BuildingManager::produceUnit(int buildingId, UnitType unitType) {
     auto b = getBuildingById(buildingId);
     if (b) {

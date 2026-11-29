@@ -2,6 +2,7 @@
 #include "base/Base.h"
 #include "manager/UnitManager.h"
 #include "manager/BuildingManager.h"
+#include "manager/ResearchManager.h"
 #include "combat/CombatSystem.h"
 #include "resource/ResourceSystem.h"
 #include "units/Unit.h"
@@ -12,8 +13,9 @@
 #include "neutral/objects/EnergySource.h"
 #include "logging/LogEvent.h"
 #include <iostream>
+#include <sstream>
 
-GameMediator::GameMediator(std::shared_ptr<ILogger> logger) : logger_(logger) {
+GameMediator::GameMediator(std::shared_ptr<ILogger> logger) : logger_(logger), researchManager_(logger) {
     base_ = std::make_shared<Base>(1000, 50, 5, logger_);
 
     unitManager_ = std::make_shared<UnitManager>(logger_);
@@ -198,10 +200,6 @@ void GameMediator::buildBuilding(const std::string& type, int x, int y) {
     }
 }
 
-void GameMediator::research(const std::string& techId) {
-    buildingManager_->startResearch(techId);
-}
-
 void GameMediator::distributeResources(const std::string& from, const std::string& to, int amount) {
     if (!base_) return;
 
@@ -245,16 +243,52 @@ void GameMediator::produceUnit(int buildingId, UnitType type) {
 }
 
 void GameMediator::getStats() const {
-    std::cout << "\n[GAME STATS]\n";
-    unitManager_->printAllUnits();
-    buildingManager_->printAllBuildings();
-    std::cout << "Base HP: " << base_->getHealth() << " | Base Resources: ";
-    base_->getResources().print();
-    std::cout << "\n";
+    std::ostringstream oss;
+
+    oss << "\t[GAME STATS]\n";
+
+    oss << "UNITS\n";
+    for (const auto& u : unitManager_->getAllUnits()) {
+        oss << "ID: " << u->getId() << " | " << u->getType() << " | HP: " << u->getHealth() << "\n";
+    }
+
+    oss << "BUILDINGS\n";
+    for (const auto& b : buildingManager_->getAllBuildings()) {
+        oss << "ID: " << b->getId() << " | " << b->getType() << " | Progress: " << b->getBuildProgress() << "%\n";
+    }
+
+    oss << "RESOURCES\n";
+    oss << "Wood: " << base_->getResources().getWood()
+        << " | Metal: " << base_->getResources().getMetal()
+        << " | Energy: " << base_->getResources().getEnergy() << "\n";
+
+    oss << "RESEARCH\n";
+    if (researchManager_.getCurrentResearch() != "None") {
+        oss << researchManager_.getCurrentResearch() << ": " << researchManager_.getProgress() << "%\n";
+    }
+    else {
+        oss << "None\n";
+    }
+
+    oss << "Completed: ";
+    for (const auto& t : researchManager_.getCompletedTechs()) {
+        oss << t << ", ";
+    }
+    oss << "\n";
+
+    std::cout << oss.str();
 }
+
+void GameMediator::research(const std::string& techId) {
+    researchManager_.startResearch(techId);
+}
+
 
 void GameMediator::endTurn() {
     timeManager_.nextTurn();
+    buildingManager_->updateAll();
+    researchManager_.update();
+
     if (logger_) {
         logger_->log(LogEvent("INFO", "GAME", "Turn " + std::to_string(timeManager_.getTurn()) + " started. Time: " + timeManager_.getTimeString()));
     }

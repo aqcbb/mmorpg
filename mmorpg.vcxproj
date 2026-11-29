@@ -170,6 +170,7 @@
     <ClCompile Include="src\logging\TextFormatter.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\manager\BuildingManager.cpp" />
+    <ClCompile Include="src\manager\ResearchManager.cpp" />
     <ClCompile Include="src\manager\UnitManager.cpp" />
     <ClCompile Include="src\mediator\GameMediator.cpp" />
     <ClCompile Include="src\terrain\TerrainMap.cpp" />
@@ -206,7 +207,8 @@
     <ClInclude Include="include\core\Colors.h" />
     <ClInclude Include="include\core\Position.h" />
     <ClInclude Include="include\core\Resources.h" />
-    <ClInclude Include="include\core\TimeManager.h" />
+    <ClInclude Include="include\manager\ResearchManager.h" />
+    <ClInclude Include="include\manager\TimeManager.h" />
     <ClInclude Include="include\core\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />
     <ClInclude Include="include\factories\CataphractFactory.h" />

@@ -13,7 +13,6 @@ private:
 public:
     explicit BuildingManager(std::shared_ptr<ILogger> logger) : logger_(logger) {}
     std::shared_ptr<Building> buildBuilding(const std::string& type, int x, int y);
-    void startResearch(const std::string& techId);
     void produceUnit(int buildingId, UnitType unitType);
     std::shared_ptr<Building> getBuildingById(int id) const;
     void updateAll();

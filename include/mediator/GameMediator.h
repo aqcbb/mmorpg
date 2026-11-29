@@ -3,6 +3,7 @@
 #include <string>
 #include "core/UnitType.h"
 #include "manager/TimeManager.h"
+#include "manager/ResearchManager.h"
 #include "terrain/TerrainMap.h"
 #include "logging/ILogger.h"
 #include "neutral/NeutralObject.h"
@@ -28,6 +29,7 @@ private:
     std::shared_ptr<TerrainMap> terrainMap_;
 
     TimeManager timeManager_;
+    ResearchManager researchManager_;
 
 public:
     GameMediator(std::shared_ptr<ILogger> logger);
@@ -38,7 +40,6 @@ public:
     void collectResource(int unitId, int resourcePointId);
     void heal(int unitId, int targetId);
     void buildBuilding(const std::string& type, int x, int y);
-    void research(const std::string& techId);
     void distributeResources(const std::string& from, const std::string& to, int amount);
     void produceUnit(int buildingId, UnitType type);
     void getStats() const;
@@ -59,4 +60,7 @@ public:
 
     TimeManager& getTimeManager() { return timeManager_; }
     void endTurn();
+
+    ResearchManager& getResearchManager() { return researchManager_; }
+    void research(const std::string& techId);
 };
