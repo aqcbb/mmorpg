@@ -203,6 +203,7 @@
     <ClInclude Include="include\core\Colors.h" />
     <ClInclude Include="include\core\Position.h" />
     <ClInclude Include="include\core\Resources.h" />
+    <ClInclude Include="include\core\TimeManager.h" />
     <ClInclude Include="include\core\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />
     <ClInclude Include="include\factories\CataphractFactory.h" />

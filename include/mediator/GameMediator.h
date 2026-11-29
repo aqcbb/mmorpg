@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include "core/UnitType.h"
+#include "core/TimeManager.h"
 #include "terrain/TerrainMap.h"
 #include "logging/ILogger.h"
 #include "neutral/NeutralObject.h"
@@ -25,6 +26,8 @@ private:
     std::vector<std::vector<std::shared_ptr<NeutralObject>>> objects_;
 
     std::shared_ptr<TerrainMap> terrainMap_;
+
+    TimeManager timeManager_;
 
 public:
     GameMediator(std::shared_ptr<ILogger> logger);
@@ -53,4 +56,7 @@ public:
     std::shared_ptr<NeutralObject> getObjectAt(int x, int y) const;
 
     std::shared_ptr<TerrainMap> getTerrainMap() const { return terrainMap_; }
+
+    TimeManager& getTimeManager() { return timeManager_; }
+    void endTurn();
 };

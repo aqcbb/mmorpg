@@ -253,6 +253,13 @@ void GameMediator::getStats() const {
     std::cout << "\n";
 }
 
+void GameMediator::endTurn() {
+    timeManager_.nextTurn();
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "GAME", "Turn " + std::to_string(timeManager_.getTurn()) + " started. Time: " + timeManager_.getTimeString()));
+    }
+}
+
 void GameMediator::notifyUnitCreated(int unitId) {
     if (logger_) {
         auto unit = unitManager_->getUnitById(unitId);

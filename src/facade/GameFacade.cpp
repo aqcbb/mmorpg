@@ -176,8 +176,14 @@ void GameFacade::renderMap() const {
     auto unitMgr = mediator_->getUnitManager();
     auto bldMgr = mediator_->getBuildingManager();
     auto terrainMgr = mediator_->getTerrainMap();
+    auto& timeMgr = mediator_->getTimeManager();
+
     int width = terrainMgr->getWidth();
     int height = terrainMgr->getHeight();
+
+    std::cout << "Day " << timeMgr.getDay()
+        << " | " << timeMgr.getTimeString()
+        << " | Turn " << timeMgr.getTurn() << "\n";
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
