@@ -2,5 +2,5 @@
 #include "mediator/GameMediator.h"
 
 void CollectResourceCommand::execute() {
-    if (auto med = mediator_.lock()) med->collectResource(unitId_, resourcePointId_);
+    if (auto med = mediator_.lock()) med->collectResource(unitId_, x_, y_);
 }

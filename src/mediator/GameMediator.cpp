@@ -153,16 +153,39 @@ void GameMediator::attack(int attackerId, int targetId) {
     }
 }
 
-void GameMediator::collectResource(int unitId, int resourcePointId) {
+void GameMediator::collectResource(int unitId, int x, int y) {
     auto unit = unitManager_->getUnitById(unitId);
-    if (unit) {
-        Resources loot(50, 20, 10);
-        unit->addResources(loot);
-        base_->addResources(loot);
-        notifyResourceCollected(unitId, 50);
+    if (!unit) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit not found"));
+        return;
+    }
+
+    if (auto obj = getObjectAt(x, y)) {
+        obj->interact(*unit);
+        if (logger_) logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " gathered from neutral object"));
+        return;
+    }
+
+    auto terrain = terrainMap_->getTerrainAt(x, y);
+    char sym = terrain->getSymbol();
+
+    Resources loot;
+    if (sym == '^') {
+        loot = Resources(10, 0, 0);
+    }
+    else if (sym == 'M') {
+        loot = Resources(0, 5, 0);
     }
     else {
-        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit not found for collecting"));
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot gather from this terrain"));
+        return;
+    }
+
+    unit->addResources(loot);
+    base_->addResources(loot);
+
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " gathered resources from terrain"));
     }
 }
 

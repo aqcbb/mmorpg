@@ -7,14 +7,17 @@ bool CollectHandler::handle(const std::string& cmd) {
     if (cmd.substr(0, 7) != "collect") return next_ ? next_->handle(cmd) : false;
 
     std::istringstream iss(cmd);
-    std::string c, u, id1, f, id2;
-    iss >> c >> u >> id1 >> f >> id2;
+    std::string c, u, idStr, at, coords;
+    iss >> c >> u >> idStr >> at >> coords;
 
-    int unitId = std::stoi(id1);
-    int resourceId = std::stoi(id2);
+    int unitId = std::stoi(idStr);
+    int x, y;
+    char comma;
+    std::istringstream cs(coords);
+    cs >> x >> comma >> y;
 
     if (auto facade = facade_.lock()) {
-        facade->collectResource(unitId, resourceId);
+        facade->collectResource(unitId, x, y);
     }
     return true;
 }

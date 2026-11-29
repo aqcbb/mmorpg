@@ -37,7 +37,7 @@ public:
     void createUnit(UnitType type, int x, int y);
     void moveUnit(int unitId, int x, int y);
     void attack(int attackerId, int targetId);
-    void collectResource(int unitId, int resourcePointId);
+    void collectResource(int unitId, int x, int y);
     void heal(int unitId, int targetId);
     void buildBuilding(const std::string& type, int x, int y);
     void distributeResources(const std::string& from, const std::string& to, int amount);

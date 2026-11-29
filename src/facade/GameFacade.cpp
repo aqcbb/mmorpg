@@ -140,8 +140,8 @@ void GameFacade::attack(int attackerId, int targetId) {
     executeCommand(std::make_shared<AttackCommand>(mediator_, attackerId, targetId));
 }
 
-void GameFacade::collectResource(int unitId, int resourcePointId) {
-    executeCommand(std::make_shared<CollectResourceCommand>(mediator_, unitId, resourcePointId));
+void GameFacade::collectResource(int unitId, int x, int y) {
+    executeCommand(std::make_shared<CollectResourceCommand>(mediator_, unitId, x, y));
 }
 
 void GameFacade::heal(int unitId, int targetId) {
