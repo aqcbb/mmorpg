@@ -382,6 +382,14 @@ void GameMediator::endTurn() {
     }
 }
 
+void GameMediator::clearObjects() {
+    for (auto& row : objects_) {
+        for (auto& obj : row) {
+            obj.reset();
+        }
+    }
+}
+
 void GameMediator::notifyUnitCreated(int unitId) {
     if (logger_) {
         auto unit = unitManager_->getUnitById(unitId);

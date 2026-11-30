@@ -351,6 +351,9 @@ GameMemento GameFacade::createMemento() const {
 
     MapData mapData;
     auto terrain = mediator_->getTerrainMap();
+    mapData.width = terrain->getWidth();
+    mapData.height = terrain->getHeight();
+
     for (int y = 0; y < mapData.height; ++y) {
         std::vector<int> row;
         for (int x = 0; x < mapData.width; ++x) {
@@ -383,6 +386,7 @@ void GameFacade::restore(const GameMemento& memento) {
 
     mediator_->getUnitManager()->clear();
     mediator_->getBuildingManager()->clear();
+    mediator_->clearObjects();
 
     const BaseData& baseData = memento.getBase();
     auto base = mediator_->getBase();
@@ -412,18 +416,32 @@ void GameFacade::restore(const GameMemento& memento) {
 
     auto terrain = mediator_->getTerrainMap();
     const auto& mapData = memento.getMap();
-    for (int y = 0; y < mapData.height; ++y) {
-        for (int x = 0; x < mapData.width; ++x) {
-            int type = mapData.terrainTypes[y][x];
-            if (type == 0) terrain->setTerrainAt(x, y, std::make_shared<Plains>());
-            else if (type == 1) terrain->setTerrainAt(x, y, std::make_shared<Forest>());
-            else if (type == 2) terrain->setTerrainAt(x, y, std::make_shared<Swamp>());
-            else if (type == 3) terrain->setTerrainAt(x, y, std::make_shared<Mountains>());
+
+    if (!mapData.terrainTypes.empty() && !mapData.terrainTypes[0].empty()) {
+        for (int y = 0; y < mapData.height; ++y) {
+            for (int x = 0; x < mapData.width; ++x) {
+                int type = mapData.terrainTypes[y][x];
+                if (type == 0) terrain->setTerrainAt(x, y, std::make_shared<Plains>());
+                else if (type == 1) terrain->setTerrainAt(x, y, std::make_shared<Forest>());
+                else if (type == 2) terrain->setTerrainAt(x, y, std::make_shared<Swamp>());
+                else if (type == 3) terrain->setTerrainAt(x, y, std::make_shared<Mountains>());
+            }
+        }
+    }
+
+    for (const auto& od : memento.getObjects()) {
+        mediator_->spawnObject(od.type, od.x, od.y);
+        auto obj = mediator_->getObjectAt(od.x, od.y);
+        if (obj) {
+            obj->setUsed(od.isUsed);
+            obj->setCharges(od.charges);
         }
     }
 
     const GameProgressData& progress = memento.getProgress();
     mediator_->getTimeManager().setTimeState(progress.turnNumber, progress.dayNumber, progress.timeOfDay);
+
+    renderMap();
 
     if (logger_) {
         logger_->log(LogEvent("INFO", "SAVE", "Game state restored successfully."));

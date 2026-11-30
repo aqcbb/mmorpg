@@ -71,6 +71,7 @@ public:
     void research(const std::string& techId);
 
     void setFacade(std::weak_ptr<GameFacade> facade) { facade_ = facade; }
+    void clearObjects();
     void saveGame(const std::string& filename);
     void loadGame(const std::string& filename);
 };
