@@ -11,7 +11,6 @@
 #include "neutral/objects/Trap.h"
 #include "neutral/objects/Altar.h"
 #include "neutral/objects/EnergySource.h"
-#include "logging/LogEvent.h"
 #include <iostream>
 #include <sstream>
 

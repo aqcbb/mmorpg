@@ -144,6 +144,9 @@
     <ClCompile Include="src\command\commands\ResearchCommand.cpp" />
     <ClCompile Include="src\command\commands\SpawnObjectCommand.cpp" />
     <ClCompile Include="src\command\commands\StatsCommand.cpp" />
+    <ClCompile Include="src\save\FileValidator.cpp" />
+    <ClCompile Include="src\save\GameLoader.cpp" />
+    <ClCompile Include="src\save\GameSaver.cpp" />
     <ClCompile Include="src\units\UnitTypeInfo.cpp" />
     <ClCompile Include="src\facade\GameFacade.cpp" />
     <ClCompile Include="src\factories\ConcreteUnitFactory.cpp" />
