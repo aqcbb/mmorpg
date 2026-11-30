@@ -11,7 +11,7 @@ private:
     int damagePerTurn_;
     int duration_;
 public:
-    explicit PoisonStrategy(std::shared_ptr<ILogger> logger, int dmg = 10, int dur = 3)
+    explicit PoisonStrategy(std::shared_ptr<ILogger> logger, int dmg = 25, int dur = 3)
         : logger_(logger), damagePerTurn_(dmg), duration_(dur) {
     }
 
