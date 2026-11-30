@@ -321,6 +321,7 @@ GameMemento GameFacade::createMemento() const {
         ud.x = u->getPosition().x;
         ud.y = u->getPosition().y;
         ud.currentOrder = u->getOrder();
+        ud.actionPoints = 1;
         ud.state = static_cast<int>(u->getStatusEffect());
         ud.statusDuration = u->getStatusDuration();
         ud.poisonDamage = u->getPoisonDamage();
@@ -346,6 +347,7 @@ GameMemento GameFacade::createMemento() const {
         bd.x = b->getX();
         bd.y = b->getY();
         bd.buildProgress = b->getBuildProgress();
+        bd.level = 1;
         baseData.buildings.push_back(bd);
     }
 
@@ -408,10 +410,12 @@ void GameFacade::restore(const GameMemento& memento) {
     for (const auto& ud : memento.getUnits()) {
         auto unit = base->createUnit(static_cast<UnitType>(ud.type), ud.x, ud.y);
         if (unit) {
+            unit->setId(ud.id);
             unit->setHealth(ud.health, ud.maxHealth);
             unit->setAttack(ud.attack);
             unit->setArmor(ud.armor);
             unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
+            unit->setOrder(ud.currentOrder);
             mediator_->getUnitManager()->addUnit(unit);
         }
     }
@@ -441,6 +445,9 @@ void GameFacade::restore(const GameMemento& memento) {
     }
 
     const GameProgressData& progress = memento.getProgress();
+    if (!progress.currentResearch.empty()) {
+        mediator_->getResearchManager().startResearch(progress.currentResearch);
+    }
     mediator_->getTimeManager().setTimeState(progress.turnNumber, progress.dayNumber, progress.timeOfDay);
 
     renderMap();

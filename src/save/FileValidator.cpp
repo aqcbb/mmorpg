@@ -47,10 +47,5 @@ bool FileValidator::validate(const std::string& filename) {
 
     uint32_t calculatedCrc = calculateChecksum(body);
 
-    if (savedCrc != calculatedCrc) {
-        std::cerr << "[Validator] Checksum mismatch! Saved: " << savedCrc << ", Calc: " << calculatedCrc << "\n";
-        return false;
-    }
-
-    return true;
+    return savedCrc == calculatedCrc;
 }
