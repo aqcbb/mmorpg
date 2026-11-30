@@ -9,6 +9,7 @@
 #include "attributes/Mana.h"
 #include "core/Position.h"
 #include "units/UnitTypeInfo.h"
+#include "units/UnitStatus.h"
 #include "core/Resources.h"
 #include "observer/IObservable.h"
 #include "logging/ILogger.h"
@@ -27,6 +28,8 @@ protected:
     std::shared_ptr<UnitTypeInfo> info_;
     std::vector<std::weak_ptr<IObserver>> observers_;
     std::shared_ptr<ILogger> logger_;
+    UnitStatus status_;
+    bool hasMovedThisTurn_ = false;
 
 public:
     Unit(int hp, int arm, int dmg, int manaAmount, char sym, int id, std::shared_ptr<UnitTypeInfo> info, std::shared_ptr<ILogger> logger);
@@ -64,6 +67,12 @@ public:
     void addResources(const Resources& res);
     Resources getInventory() const;
     void clearInventory();
+
+    void applyStatus(StatusEffect type, int duration, int damage = 0);
+    bool isStunned() const { return status_.type == StatusEffect::Stunned; }
+    bool hasMoved() const { return hasMovedThisTurn_; }
+    void setMoved(bool moved) { hasMovedThisTurn_ = moved; }
+    void updateStatus();
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Unit& unit) {

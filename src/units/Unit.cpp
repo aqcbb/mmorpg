@@ -9,6 +9,7 @@ Unit::Unit(int hp, int arm, int dmg, int manaAmount, char sym, int id, std::shar
 
 void Unit::move(Point newPos) {
     position = newPos;
+    hasMovedThisTurn_ = true;
     if (logger_) {
         logger_->log(LogEvent("INFO", "UNIT", "Unit " + getType() + " (ID=" + std::to_string(id_) + ") moved to (" + std::to_string(newPos.x) + "," + std::to_string(newPos.y) + ")"));
     }
@@ -97,4 +98,26 @@ Resources Unit::getInventory() const {
 }
 void Unit::clearInventory() {
     inventory_ = Resources(0, 0, 0);
+}
+
+void Unit::applyStatus(StatusEffect type, int duration, int damage = 0) {
+    status_.type = type;
+    status_.duration = duration;
+    status_.damagePerTurn = damage;
+}
+
+void Unit::updateStatus() {
+    if (status_.type == StatusEffect::Poisoned) {
+        takeDamage(status_.damagePerTurn);
+    }
+
+    if (status_.duration > 0) {
+        status_.duration--;
+    }
+
+    if (status_.duration == 0) {
+        status_.type = StatusEffect::None;
+    }
+
+    hasMovedThisTurn_ = false;
 }

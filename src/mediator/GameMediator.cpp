@@ -74,6 +74,15 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
         return;
     }
 
+    if (unit->isStunned()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit is stunned and cannot move"));
+        return;
+    }
+    if (unit->hasMoved()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit has already moved this turn"));
+        return;
+    }
+
     auto terrain = terrainMap_->getTerrainAt(x, y);
     if (!terrain->isPassable(unit->getInfo()->type)) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot move: terrain is not passable for " + unit->getType()));
@@ -311,6 +320,10 @@ void GameMediator::endTurn() {
     timeManager_.nextTurn();
     buildingManager_->updateAll();
     researchManager_.update();
+
+    for (auto& unit : unitManager_->getAllUnits()) {
+        unit->updateStatus();
+    }
 
     if (logger_) {
         logger_->log(LogEvent("INFO", "GAME", "Turn " + std::to_string(timeManager_.getTurn()) + " started. Time: " + timeManager_.getTimeString()));

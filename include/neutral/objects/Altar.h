@@ -7,7 +7,7 @@
 
 class Altar : public NeutralObject {
 public:
-	explicit Altar(std::shared_ptr<ILogger> logger) : NeutralObject(nullptr, logger) {}
+	explicit Altar(std::shared_ptr<ILogger> logger) : NeutralObject(nullptr, logger) { charges_ = 3; }
 
 	char getSymbol() const override { return 'A'; }
 

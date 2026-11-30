@@ -11,6 +11,8 @@ class NeutralObject {
 protected:
 	std::shared_ptr<IInteractionStrategy> strategy_;
 	std::shared_ptr<ILogger> logger_;
+	bool isUsed_ = false;
+	int charges_ = 1;
 public:
 	explicit NeutralObject(std::shared_ptr<IInteractionStrategy> strategy, std::shared_ptr<ILogger> logger) 
 		: strategy_(std::move(strategy)), logger_(logger) {}
@@ -22,7 +24,18 @@ public:
 		if (strategy_) {
 			strategy_->apply(unit);
 		}
+
+		charges_--;
+		if (charges_ <= 0) {
+			isUsed_ = true;
+		}
 	}
+
+	bool isUsed() const { return isUsed_; }
+	int getCharges() const { return charges_; }
+
+	void setCharges(int c) { charges_ = c; if (charges_ <= 0) isUsed_ = true; }
+	void setUsed(bool u) { isUsed_ = u; }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const NeutralObject& obj) {
