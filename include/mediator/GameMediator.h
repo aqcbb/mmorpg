@@ -8,6 +8,7 @@
 #include "logging/ILogger.h"
 #include "neutral/NeutralObject.h"
 #include "save/MementoData.h"
+#include "facade/GameFacade.h"
 
 class Base;
 class UnitManager;
@@ -31,6 +32,8 @@ private:
 
     TimeManager timeManager_;
     ResearchManager researchManager_;
+
+    std::weak_ptr<GameFacade> facade_;
 
 public:
     GameMediator(std::shared_ptr<ILogger> logger);
@@ -66,4 +69,8 @@ public:
 
     ResearchManager& getResearchManager() { return researchManager_; }
     void research(const std::string& techId);
+
+    void setFacade(std::weak_ptr<GameFacade> facade) { facade_ = facade; }
+    void saveGame(const std::string& filename);
+    void loadGame(const std::string& filename);
 };

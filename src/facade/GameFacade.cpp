@@ -41,6 +41,9 @@
 #include "handler/handlers/EndTurnHandler.h"
 #include "handler/handlers/HelpHandler.h"
 
+#include "save/GameSaver.h"
+#include "save/GameLoader.h"
+
 #include <iostream>
 
 GameFacade::GameFacade(std::shared_ptr<GameMediator> mediator, std::shared_ptr<LoggingProxy> logger)
@@ -80,6 +83,8 @@ void GameFacade::init() {
     helpHandler->setNext(nullptr);
 
     handlerChain_ = create;
+
+    mediator_->setFacade(shared_from_this());
 }
 
 void GameFacade::executeCommand(std::shared_ptr<Command> cmd) {
@@ -114,6 +119,8 @@ void GameFacade::processInput(const std::string& input) {
         std::cout << "\n[COMMANDS]\n"
             << "help  (show all available commands)\n"
             << "stats (show game statistics)\n"
+            << "save\n"
+            << "load\n"
             << "exit  (quit game)\n\n";
     }
 
@@ -399,4 +406,29 @@ void GameFacade::restore(const GameMemento& memento) {
     if (logger_) {
         logger_->log(LogEvent("INFO", "SAVE", "Game state restored successfully."));
     }
+}
+
+void GameFacade::saveGame(const std::string& filename) {
+    try {
+        GameSaver::save(*this, filename);
+        if (logger_) logger_->log(LogEvent("INFO", "SAVE", "Game saved to " + filename));
+    }
+    catch (const std::exception& e) {
+        if (logger_) logger_->log(LogEvent("ERROR", "SAVE", "Failed to save: " + std::string(e.what())));
+    }
+}
+
+void GameFacade::loadGame(const std::string& filename) {
+    try {
+        GameMemento memento = GameLoader::load(filename);
+        restore(memento);
+        if (logger_) logger_->log(LogEvent("INFO", "LOAD", "Game loaded from " + filename));
+    }
+    catch (const std::exception& e) {
+        if (logger_) logger_->log(LogEvent("ERROR", "LOAD", "Failed to load: " + std::string(e.what())));
+    }
+}
+
+void GameFacade::execute(std::shared_ptr<Command> cmd) {
+    executeCommand(cmd);
 }

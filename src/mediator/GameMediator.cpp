@@ -409,3 +409,15 @@ void GameMediator::notifyBuildingCompleted(int buildingId) {
 void GameMediator::notifyResearchCompleted(const std::string& tech) {
     std::cout << "[Mediator] Research " << tech << " completed.\n";
 }
+
+void GameMediator::saveGame(const std::string& filename) {
+    if (auto f = facade_.lock()) {
+        f->saveGame(filename);
+    }
+}
+
+void GameMediator::loadGame(const std::string& filename) {
+    if (auto f = facade_.lock()) {
+        f->loadGame(filename);
+    }
+}

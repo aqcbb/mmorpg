@@ -48,4 +48,10 @@ public:
     void restore(const GameMemento& memento);
 
     std::shared_ptr<LoggingProxy> getLogger() const { return logger_; }
+    std::shared_ptr<GameMediator> getMediator() const { return mediator_; }
+
+    void saveGame(const std::string& filename);
+    void loadGame(const std::string& filename);
+
+    void execute(std::shared_ptr<Command> cmd);
 };
