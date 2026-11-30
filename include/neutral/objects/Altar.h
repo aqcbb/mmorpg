@@ -10,6 +10,7 @@ public:
 	explicit Altar(std::shared_ptr<ILogger> logger) : NeutralObject(nullptr, logger) { charges_ = 3; }
 
 	char getSymbol() const override { return 'A'; }
+	std::string getTypeName() const override { return "altar"; }
 
 	void interact(Unit& unit) override {
 		if (unit.getInfo()->type == UnitType::Infantry || unit.getInfo()->type == UnitType::Archer) {

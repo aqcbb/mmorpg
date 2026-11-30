@@ -53,8 +53,13 @@ public:
     bool isAlive() const;
     std::shared_ptr<UnitTypeInfo> getInfo() const;
     int getHealth() const;
+    int getMaxHealth() const;
     int getArmorValue() const;
     int getDamageValue() const;
+
+    StatusEffect getStatusEffect() const { return status_.type; }
+    int getStatusDuration() const { return status_.duration; }
+    int getPoisonDamage() const { return status_.damagePerTurn; }
 
     void setOrder(const std::string& order) { currentOrder_ = order; }
     std::string getOrder() const { return currentOrder_; }

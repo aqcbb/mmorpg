@@ -5,6 +5,7 @@
 #include "command/CommandHistory.h"
 #include "handler/Handler.h"
 #include "logging/LoggingProxy.h"
+#include "save/GameMemento.h"
 
 class GameMediator;
 class Command;
@@ -42,6 +43,9 @@ public:
 	void processInput(const std::string& input);
 
     void renderMap() const;
+
+    GameMemento createMemento() const;
+    void restore(const GameMemento& memento);
 
     std::shared_ptr<LoggingProxy> getLogger() const { return logger_; }
 };

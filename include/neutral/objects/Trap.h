@@ -34,4 +34,5 @@ public:
 	}
 
 	char getSymbol() const override { return 'T'; }
+	std::string getTypeName() const override { return "trap_" + trapType_; }
 };

@@ -214,6 +214,11 @@
     <ClInclude Include="include\manager\TimeManager.h" />
     <ClInclude Include="include\neutral\strategies\PoisonStrategy.h" />
     <ClInclude Include="include\neutral\strategies\StunStrategy.h" />
+    <ClInclude Include="include\save\FileValidator.h" />
+    <ClInclude Include="include\save\GameLoader.h" />
+    <ClInclude Include="include\save\GameMemento.h" />
+    <ClInclude Include="include\save\GameSaver.h" />
+    <ClInclude Include="include\save\MementoData.h" />
     <ClInclude Include="include\units\UnitStatus.h" />
     <ClInclude Include="include\units\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />

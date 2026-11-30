@@ -6,6 +6,7 @@
 
 #include "terrain/TerrainMap.h"
 #include "units/Unit.h"
+#include "base/Base.h"
 #include "building/Building.h"
 #include "manager/UnitManager.h"
 #include "manager/BuildingManager.h"
@@ -285,4 +286,60 @@ void GameFacade::renderMap() const {
         }
         std::cout << '\n';
     }
+}
+
+GameMemento GameFacade::createMemento() const {
+    if (!mediator_) throw std::runtime_error("Mediator is null");
+
+    std::vector<UnitData> unitsData;
+    for (const auto& u : mediator_->getUnitManager()->getAllUnits()) {
+        UnitData ud;
+        ud.id = u->getId();
+        ud.type = u->getType();
+        ud.health = u->getHealth();
+        ud.maxHealth = u->getMaxHealth();
+        ud.attack = u->getDamageValue();
+        ud.armor = u->getArmorValue();
+        ud.x = u->getPosition().x;
+        ud.y = u->getPosition().y;
+        ud.currentOrder = u->getOrder();
+
+        unitsData.push_back(ud);
+    }
+
+    BaseData baseData;
+    auto base = mediator_->getBase();
+    baseData.health = base->getHealth();
+    baseData.maxUnits = base->getMaxUnits();
+    baseData.defenseLevel = base->getDefenseLevel();
+    baseData.currentUnits = base->getUnitCount();
+    baseData.wood = base->getResources().getWood();
+    baseData.metal = base->getResources().getMetal();
+    baseData.energy = base->getResources().getEnergy();
+
+    for (const auto& b : mediator_->getBuildingManager()->getAllBuildings()) {
+        BuildingData bd;
+        bd.id = b->getId();
+        bd.type = b->getType();
+        bd.health = b->getHealth();
+        bd.x = b->getX();
+        bd.y = b->getY();
+        bd.buildProgress = b->getBuildProgress();
+        baseData.buildings.push_back(bd);
+    }
+
+    MapData mapData;
+    auto terrain = mediator_->getTerrainMap();
+    mapData.width = terrain->getWidth();
+    mapData.height = terrain->getHeight();
+
+    GameProgressData progress;
+    progress.currentResearch = mediator_->getResearchManager().getCurrentResearch();
+    progress.researchProgress = mediator_->getResearchManager().getProgress();
+    progress.turnNumber = mediator_->getTimeManager().getTurn();
+    progress.dayNumber = mediator_->getTimeManager().getDay();
+
+    std::vector<NeutralObjectData> objData;
+
+    return GameMemento(unitsData, baseData, mapData, objData, progress, 1, "CHECKSUM");
 }

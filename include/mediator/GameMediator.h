@@ -7,6 +7,7 @@
 #include "terrain/TerrainMap.h"
 #include "logging/ILogger.h"
 #include "neutral/NeutralObject.h"
+#include "save/MementoData.h"
 
 class Base;
 class UnitManager;
@@ -44,6 +45,8 @@ public:
     void produceUnit(int buildingId, UnitType type);
     void getStats() const;
     void spawnObject(const std::string& type, int x, int y);
+    std::shared_ptr<Base> getBase() const { return base_; }
+    std::vector<NeutralObjectData> getAllObjectsData() const;
 
     void notifyUnitCreated(int unitId);
     void notifyResourceCollected(int unitId, int amount);

@@ -272,6 +272,24 @@ void GameMediator::distributeResources(const std::string& from, const std::strin
     }
 }
 
+std::vector<NeutralObjectData> GameMediator::getAllObjectsData() const {
+    std::vector<NeutralObjectData> result;
+    for (int y = 0; y < objects_.size(); ++y) {
+        for (int x = 0; x < objects_[y].size(); ++x) {
+            if (objects_[y][x]) {
+                NeutralObjectData data;
+                data.type = objects_[y][x]->getTypeName();
+                data.x = x;
+                data.y = y;
+                data.isUsed = objects_[y][x]->isUsed();
+                data.charges = objects_[y][x]->getCharges();
+                result.push_back(data);
+            }
+        }
+    }
+    return result;
+}
+
 void GameMediator::produceUnit(int buildingId, UnitType type) {
     buildingManager_->produceUnit(buildingId, type);
 }

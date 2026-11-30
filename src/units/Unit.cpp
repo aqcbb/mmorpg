@@ -77,6 +77,7 @@ char Unit::getSymbol() const { return symbol; }
 bool Unit::isAlive() const { return !health.isZero(); }
 std::shared_ptr<UnitTypeInfo> Unit::getInfo() const { return info_; }
 int Unit::getHealth() const { return health.getValue(); }
+int Unit::getMaxHealth() const { return health.getMax(); }
 int Unit::getArmorValue() const { return armor.getValue(); }
 int Unit::getDamageValue() const { return attack.getDamage(); }
 int Unit::getMana() const { return mana.getValue(); }

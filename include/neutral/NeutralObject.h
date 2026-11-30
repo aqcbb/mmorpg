@@ -19,6 +19,7 @@ public:
 	virtual ~NeutralObject() = default;
 
 	virtual char getSymbol() const = 0;
+	virtual std::string getTypeName() const = 0;
 
 	virtual void interact(Unit& unit) {
 		if (strategy_) {
