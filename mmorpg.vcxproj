@@ -138,6 +138,7 @@
     <ClCompile Include="src\command\commands\DistributeResourcesCommand.cpp" />
     <ClCompile Include="src\command\commands\EndTurnCommand.cpp" />
     <ClCompile Include="src\command\commands\HealCommand.cpp" />
+    <ClCompile Include="src\command\commands\HelpCommand.cpp" />
     <ClCompile Include="src\command\commands\MoveUnitCommand.cpp" />
     <ClCompile Include="src\command\commands\ProduceUnitCommand.cpp" />
     <ClCompile Include="src\command\commands\ResearchCommand.cpp" />
@@ -293,6 +294,7 @@
     <ClInclude Include="include\units\types\Worker.h" />
     <ClInclude Include="include\units\Unit.h" />
     <ClInclude Include="include\units\UnitTypeInfo.h" />
+    <ClInclude Include="include\command\commands\HelpCommand.h" />
     <ClInclude Include="src\resource\ResourceSystem.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

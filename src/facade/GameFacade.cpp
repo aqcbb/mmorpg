@@ -95,13 +95,13 @@ void GameFacade::processInput(const std::string& input) {
         }
     }
 
-    #ifdef _WIN32
-    system("cls");
-    #else
-    system("clear");
-    #endif
-
     if (input != "help" && input != "stats") {
+        #ifdef _WIN32
+        system("cls");
+        #else
+        system("clear");
+        #endif
+
         renderMap();
         if (logger_ && logger_->isConsole()) {
             std::cout << "\n(!) RECENT LOGS\n";
@@ -114,12 +114,6 @@ void GameFacade::processInput(const std::string& input) {
             << "help  (show all available commands)\n"
             << "stats (show game statistics)\n"
             << "exit  (quit game)\n\n";
-    }
-    else if (input == "stats") {
-        mediator_->getStats();
-    }
-    else if (input == "help") {
-        handlerChain_->handle(input);
     }
 
     std::cout << "> ";
