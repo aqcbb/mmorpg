@@ -1,4 +1,4 @@
-#include "core/UnitTypeInfo.h"
+#include "units/UnitTypeInfo.h"
 #include <stdexcept>
 
 std::unordered_map<UnitType, std::shared_ptr<UnitTypeInfo>> UnitTypeInfo::registry = UnitTypeInfo::createRegistry();

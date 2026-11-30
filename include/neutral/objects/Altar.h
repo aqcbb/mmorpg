@@ -2,7 +2,7 @@
 #include "neutral/NeutralObject.h"
 #include "neutral/strategies/AttackBoostStrategy.h"
 #include "neutral/strategies/ManaBoostStrategy.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include <iostream>
 
 class Altar : public NeutralObject {

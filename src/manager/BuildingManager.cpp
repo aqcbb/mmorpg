@@ -4,7 +4,7 @@
 #include "building/types/Laboratory.h"
 #include "building/types/Warehouse.h"
 #include "building/types/Hospital.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include "logging/LogEvent.h"
 #include <iostream>
 #include <algorithm>

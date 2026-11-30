@@ -18,7 +18,7 @@
     <ClCompile Include="src\main.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="src\core\UnitTypeInfo.cpp">
+    <ClCompile Include="src\units\UnitTypeInfo.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="src\terrain\TerrainMap.cpp">
@@ -227,10 +227,10 @@
     <ClInclude Include="include\units\types\Ninja.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="include\core\UnitTypeInfo.h">
+    <ClInclude Include="include\units\UnitTypeInfo.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="include\core\UnitType.h">
+    <ClInclude Include="include\units\UnitType.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="include\core\Position.h">

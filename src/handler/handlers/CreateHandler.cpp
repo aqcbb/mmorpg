@@ -1,6 +1,6 @@
 #include "handler/handlers/CreateHandler.h"
 #include "facade/GameFacade.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include <sstream>
 #include <iostream>
 

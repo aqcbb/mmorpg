@@ -8,7 +8,7 @@
 #include "attributes/Health.h"
 #include "attributes/Mana.h"
 #include "core/Position.h"
-#include "core/UnitTypeInfo.h"
+#include "units/UnitTypeInfo.h"
 #include "core/Resources.h"
 #include "observer/IObservable.h"
 #include "logging/ILogger.h"

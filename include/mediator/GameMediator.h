@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <string>
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include "manager/TimeManager.h"
 #include "manager/ResearchManager.h"
 #include "terrain/TerrainMap.h"

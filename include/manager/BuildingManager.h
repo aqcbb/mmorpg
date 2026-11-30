@@ -2,7 +2,7 @@
 #include <memory>
 #include <vector>
 #include "building/Building.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include "logging/ILogger.h"
 
 class BuildingManager {

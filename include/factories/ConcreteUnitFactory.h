@@ -1,6 +1,6 @@
 #pragma once
 #include "UnitFactory.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include "logging/ILogger.h"
 
 class ConcreteUnitFactory : public UnitFactory {

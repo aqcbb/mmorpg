@@ -2,7 +2,7 @@
 
 #include "observer/IObserver.h"
 #include "core/Resources.h"
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 #include "logging/ILogger.h"
 #include <memory>
 #include <vector>

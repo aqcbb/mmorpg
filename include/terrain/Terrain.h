@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/UnitType.h"
+#include "units/UnitType.h"
 
 class Terrain {
 public:

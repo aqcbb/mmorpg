@@ -35,7 +35,7 @@ public:
 	std::string getTimeString() const {
 		switch (currentTime_) {
 		case TimeOfDay::Morning: return "Morning";
-		case TimeOfDay::Day: return "Day";
+		case TimeOfDay::Day: return "Afternoon";
 		case TimeOfDay::Evening: return "Evening";
 		case TimeOfDay::Night: return "Night";
 		}
