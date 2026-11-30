@@ -13,6 +13,8 @@ public:
 	std::string getTypeName() const override { return "altar"; }
 
 	void interact(Unit& unit) override {
+		if (isUsed_ || charges_ <= 0) return;
+
 		if (unit.getInfo()->type == UnitType::Infantry || unit.getInfo()->type == UnitType::Archer) {
 			strategy_ = std::make_shared<AttackBoostStrategy>(logger_);
 		}
@@ -24,8 +26,13 @@ public:
 		}
 		strategy_->apply(unit);
 
+		charges_--;
+		if (charges_ <= 0) {
+			isUsed_ = true;
+		}
+
 		if (logger_) {
-			logger_->log(LogEvent("INFO", "ENV", "Altar activated by Unit ID=" + std::to_string(unit.getId())));
+			logger_->log(LogEvent("INFO", "ENV", "Altar used. Charges left: " + std::to_string(charges_)));
 		}
 	}
 };

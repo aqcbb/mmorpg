@@ -96,7 +96,9 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
         }
         obj->interact(*unit);
 
-        objects_[y][x] = nullptr; 
+        if (obj->isUsed() || obj->getCharges() <= 0) {
+            objects_[y][x] = nullptr;
+        }
     }
 }
 

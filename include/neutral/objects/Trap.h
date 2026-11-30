@@ -30,6 +30,11 @@ public:
 			strategy_->apply(unit);
 		}
 
+		charges_--;
+		if (charges_ <= 0) {
+			isUsed_ = true;
+		}
+
 		if (logger_) logger_->log(LogEvent("INFO", "ENV", "Unit stepped on a " + trapType_ + " trap!"));
 	}
 

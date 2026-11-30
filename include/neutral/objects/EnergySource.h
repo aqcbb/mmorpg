@@ -4,8 +4,26 @@
 
 class EnergySource : public NeutralObject {
 public:
-	explicit EnergySource(std::shared_ptr<ILogger> logger) : NeutralObject(std::make_shared<HealthRestoreStrategy>(logger), logger) { charges_ = 3; }
+    explicit EnergySource(std::shared_ptr<ILogger> logger)
+        : NeutralObject(std::make_shared<HealthRestoreStrategy>(logger), logger) {
+        charges_ = 3;
+    }
 
-	char getSymbol() const override { return 'E'; }
-	std::string getTypeName() const override { return "source"; }
+    void interact(Unit& unit) override {
+        if (isUsed_ || charges_ <= 0) return;
+
+        if (strategy_) {
+            strategy_->apply(unit);
+        }
+
+        charges_--;
+        if (charges_ <= 0) isUsed_ = true;
+
+        if (logger_) {
+            logger_->log(LogEvent("INFO", "ENV", "Energy Source used. Charges left: " + std::to_string(charges_)));
+        }
+    }
+
+    char getSymbol() const override { return 'E'; }
+    std::string getTypeName() const override { return "source"; }
 };
