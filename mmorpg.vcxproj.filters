@@ -506,5 +506,8 @@
     <ClInclude Include="include\handler\handlers\HelpHandler.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="include\units\UnitStatus.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -121,7 +121,9 @@ void GameMediator::spawnObject(const std::string& type, int x, int y) {
 
     std::shared_ptr<NeutralObject> obj;
     if (type == "chest") obj = std::make_shared<TreasureChest>(logger_);
-    else if (type == "trap") obj = std::make_shared<Trap>(logger_);
+    else if (type == "trap_damage") obj = std::make_shared<Trap>(logger_, "damage");
+    else if (type == "trap_poison") obj = std::make_shared<Trap>(logger_, "poison");
+    else if (type == "trap_stun") obj = std::make_shared<Trap>(logger_, "stun");
     else if (type == "altar") obj = std::make_shared<Altar>(logger_);
     else if (type == "source") obj = std::make_shared<EnergySource>(logger_);
     else {
@@ -295,7 +297,7 @@ void GameMediator::getStats() const {
         << " | Energy: " << base_->getResources().getEnergy() << "\n";
 
     oss << "RESEARCH\n";
-    if (researchManager_.getCurrentResearch() != "None") {
+    if (researchManager_.getCurrentResearch() != "None") { 
         oss << researchManager_.getCurrentResearch() << ": " << researchManager_.getProgress() << "%\n";
     }
     else {
@@ -307,6 +309,25 @@ void GameMediator::getStats() const {
         oss << t << ", ";
     }
     oss << "\n";
+
+    oss << "NEUTRAL OBJECTS\n";
+    bool anyObjects = false;
+    for (int y = 0; y < objects_.size(); ++y) {
+        for (int x = 0; x < objects_[y].size(); ++x) {
+            if (objects_[y][x]) {
+                auto obj = objects_[y][x];
+                oss << obj->getSymbol() << " at (" << x << "," << y << ")";
+                if (obj->isUsed()) {
+                    oss << " [USED]\n";
+                }
+                else {
+                    oss << " [Charges: " << obj->getCharges() << "]\n";
+                }
+                anyObjects = true;
+            }
+        }
+    }
+    if (!anyObjects) oss << "None\n";
 
     std::cout << oss.str();
 }

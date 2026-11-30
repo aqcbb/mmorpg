@@ -211,6 +211,7 @@
     <ClInclude Include="include\handler\handlers\HelpHandler.h" />
     <ClInclude Include="include\manager\ResearchManager.h" />
     <ClInclude Include="include\manager\TimeManager.h" />
+    <ClInclude Include="include\units\UnitStatus.h" />
     <ClInclude Include="include\units\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />
     <ClInclude Include="include\factories\CataphractFactory.h" />
