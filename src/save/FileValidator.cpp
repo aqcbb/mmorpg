@@ -1,7 +1,7 @@
 #include "save/FileValidator.h"
 #include <fstream>
-#include <string>
 #include <iostream>
+#include <sstream>
 #include <cstdint>
 
 uint32_t calculateChecksum(const std::string& data) {
@@ -18,36 +18,37 @@ uint32_t calculateChecksum(const std::string& data) {
 
 bool FileValidator::validate(const std::string& filename) {
     std::ifstream file(filename);
-    if (!file.is_open()) return false;
+    if (!file.is_open()) {
+        std::cerr << "[Validator] Cannot open file.\n";
+        return false;
+    }
 
-    std::string signature;
-    std::getline(file, signature);
-    if (signature != "GAME_SAVE_V1") {
+    std::string line;
+    std::getline(file, line);
+    if (line != "GAME_SAVE_V1") {
         std::cerr << "[Validator] Invalid signature!\n";
         return false;
     }
 
-    std::string versionLine;
-    std::getline(file, versionLine);
-    if (versionLine != "VERSION: 1") {
+    std::getline(file, line);
+    if (line != "VERSION: 1") {
         std::cerr << "[Validator] Invalid version!\n";
         return false;
     }
 
-    std::string data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-
-    size_t checksumPos = data.rfind("CHECKSUM: ");
-    if (checksumPos == std::string::npos) {
-        std::cerr << "[Validator] Checksum not found!\n";
+    std::getline(file, line);
+    if (line.substr(0, 5) != "CRC: ") {
+        std::cerr << "[Validator] CRC line not found!\n";
         return false;
     }
+    uint32_t savedCrc = std::stoul(line.substr(5));
 
-    std::string body = data.substr(0, checksumPos);
-    uint32_t savedCrc = std::stoul(data.substr(checksumPos + 10));
+    std::string body((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
     uint32_t calculatedCrc = calculateChecksum(body);
 
     if (savedCrc != calculatedCrc) {
-        std::cerr << "[Validator] Checksum mismatch! File is corrupted.\n";
+        std::cerr << "[Validator] Checksum mismatch! Saved: " << savedCrc << ", Calc: " << calculatedCrc << "\n";
         return false;
     }
 
