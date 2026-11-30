@@ -5,6 +5,11 @@
 #include "command/Command.h"
 
 #include "terrain/TerrainMap.h"
+#include "terrain/types/Plains.h"
+#include "terrain/types/Forest.h"
+#include "terrain/types/Mountains.h"
+#include "terrain/types/Swamp.h"
+
 #include "units/Unit.h"
 #include "base/Base.h"
 #include "building/Building.h"
@@ -40,6 +45,8 @@
 #include "handler/handlers/SpawnObjectHandler.h"
 #include "handler/handlers/EndTurnHandler.h"
 #include "handler/handlers/HelpHandler.h"
+#include "handler/handlers/SaveHandler.h"
+#include "handler/handlers/LoadHandler.h"
 
 #include "save/GameSaver.h"
 #include "save/GameLoader.h"
@@ -65,6 +72,8 @@ void GameFacade::init() {
     auto spawnObjectHandler = std::make_shared<SpawnObjectHandler>(shared_from_this());
     auto endTurnHandler = std::make_shared<EndTurnHandler>(shared_from_this());
     auto helpHandler = std::make_shared<HelpHandler>(shared_from_this());
+    auto saveHandler = std::make_shared<SaveHandler>(shared_from_this());
+    auto loadHandler = std::make_shared<LoadHandler>(shared_from_this());
 
     create->setNext(move);
     move->setNext(attack);
@@ -80,7 +89,9 @@ void GameFacade::init() {
     mapHandler->setNext(endTurnHandler);
     endTurnHandler->setNext(loggerHandler);
     loggerHandler->setNext(helpHandler);
-    helpHandler->setNext(nullptr);
+    helpHandler->setNext(saveHandler);
+    saveHandler->setNext(loadHandler);
+    loadHandler->setNext(nullptr);
 
     handlerChain_ = create;
 
@@ -378,8 +389,7 @@ void GameFacade::restore(const GameMemento& memento) {
     base->setHealth(baseData.health);
     base->setMaxUnits(baseData.maxUnits);
     base->setDefenseLevel(baseData.defenseLevel);
-    Resources res(baseData.wood, baseData.metal, baseData.energy);
-    base->setResources(res);
+    base->setResources(Resources(baseData.wood, baseData.metal, baseData.energy));
 
     for (const auto& bd : baseData.buildings) {
         auto b = mediator_->getBuildingManager()->buildBuilding(bd.type, bd.x, bd.y);
@@ -397,6 +407,18 @@ void GameFacade::restore(const GameMemento& memento) {
             unit->setArmor(ud.armor);
             unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
             mediator_->getUnitManager()->addUnit(unit);
+        }
+    }
+
+    auto terrain = mediator_->getTerrainMap();
+    const auto& mapData = memento.getMap();
+    for (int y = 0; y < mapData.height; ++y) {
+        for (int x = 0; x < mapData.width; ++x) {
+            int type = mapData.terrainTypes[y][x];
+            if (type == 0) terrain->setTerrainAt(x, y, std::make_shared<Plains>());
+            else if (type == 1) terrain->setTerrainAt(x, y, std::make_shared<Forest>());
+            else if (type == 2) terrain->setTerrainAt(x, y, std::make_shared<Swamp>());
+            else if (type == 3) terrain->setTerrainAt(x, y, std::make_shared<Mountains>());
         }
     }
 
