@@ -1,6 +1,6 @@
 # MMORPG
 
-[![Version](https://img.shields.io/badge/version-4.0.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
+[![Version](https://img.shields.io/badge/version-5.0.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
 [![C++](https://img.shields.io/badge/C%2B%2B-14-blue.svg)]()
 
 Лабораторная работа по ООП
@@ -9,88 +9,87 @@
 
 ## Архитектура и UML
 
-Система построена на ключевых паттернах проектирования:
-1. **Фасад (Facade)** — `GameFacade` предоставляет единый интерфейс для пользователя.
-2. **Посредник (Mediator)** — `GameMediator` координирует взаимодействие между `Base`, `UnitManager`, `BuildingManager` и `CombatSystem`.
-3. **Команда (Command)** — Действия пользователя оформлены как классы (например, `CreateUnitCommand`, `MoveUnitCommand`).
-4. **Цепочка обязанностей (Chain of Responsibility)** — Обработка текстового ввода идет по цепочке хендлеров (`CreateHandler` -> `MoveHandler` -> ... -> `StatsHandler`).
-5. **Адаптер (Adapter)** — `ILogFormatter` и его реализации (`TextFormatter`, `JsonFormatter`, `CsvFormatter`) преобразуют события в нужный формат.
-6. **Прокси (Proxy)** — `LoggingProxy` управляет текущим логгером и форматом, позволяя менять их на лету.
-7. **RAII** — `FileLogger` открывает файл в конструкторе и закрывает в деструкторе.
+Проект эволюционировал от простой игры к полноценной системе с паттернами:
+1. **Фасад (Facade)** — `GameFacade` предоставляет единый интерфейс.
+2. **Посредник (Mediator)** — `GameMediator` координирует `Base`, `UnitManager`, `BuildingManager` и `CombatSystem`.
+3. **Команда (Command)** — Действия оформлены как классы (`CreateUnitCommand`, `SaveCommand` и т.д.).
+4. **Цепочка обязанностей** — Обработка ввода идет по цепочке хендлеров.
+5. **Адаптер и Прокси** — `ILogFormatter` (JSON, CSV, Text) и `LoggingProxy` для гибкого логирования.
+6. **Снимок (Memento)** — Сохранение и восстановление полного состояния игры.
+
+### UML-диаграмма (Сериализация)
 
 ```mermaid
 classDiagram
     class GameFacade {
-        -GameMediator mediator_
-        -LoggingProxy logger_
-        -Handler handlerChain_
-        +processInput(string)
-        +executeCommand(Command)
+        +createMemento() GameMemento
+        +restore(GameMemento)
+        +saveGame(string)
+        +loadGame(string)
     }
-    class GameMediator {
-        -Base base_
-        -UnitManager unitManager_
-        -BuildingManager buildingManager_
-        -CombatSystem combatSystem_
+    class GameMemento {
+        +UnitData unitsData
+        +BaseData baseData
+        +MapData mapData
+        +NeutralObjectData objectsData
+        +GameProgressData progressData
+        +int version
+        +string checksum
     }
-    class LoggingProxy {
-        -currentLogger_
-        -formatter_
-        +log(LogEvent)
-        +setLogger(ILogger)
-        +setFormatter(ILogFormatter)
+    class GameSaver {
+        +save(GameFacade, string)
     }
-    class ILogger {
-        <<interface>>
-        +log(LogEvent)
+    class GameLoader {
+        +load(string) GameMemento
     }
-    class ILogFormatter {
-        <<interface>>
-        +format(LogEvent)
+    class FileValidator {
+        +validate(string) bool
+        +validateSignature()
+        +validateVersion()
+        +validateChecksum()
     }
-    
-    GameFacade --> GameMediator
-    GameFacade --> LoggingProxy
-    GameFacade --> Handler
-    LoggingProxy --> ILogger
-    LoggingProxy --> ILogFormatter
-    Handler --> Command
-    Command --> GameMediator
+
+    GameFacade ..> GameMemento : creates
+    GameSaver --> GameFacade : uses
+    GameLoader ..> GameMemento : returns
+    GameLoader --> FileValidator : uses
 ```
 
 ## Предметная область
 
-* **Base** — управляет юнитами, ресурсами и зданиями. Реализует `IObserver`.
-* **Unit** — базовый класс юнитов (`Infantry`, `Scout`, `Tank`, `Worker`, `Medic`, `Archer`, `Mage`).
-* **Building** — базовый класс зданий (`Barracks`, `PowerPlant`, `Laboratory`, `Warehouse`, `Hospital`).
-* **Terrain** — ландшафт (`Plains`, `Forest`, `Swamp`, `Mountains`), влияющий на проходимость.
-* **NeutralObject** — нейтральные объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`).
-* **UnitManager** — хранит всех юнитов, умеет перемещать и удалять.
-* **BuildingManager** — управляет постройкой зданий и производством.
-* **CombatSystem** — рассчитывает урон с учетом атаки и брони.
+* **Base** — управляет юнитами, ресурсами и зданиями.
+* **Unit** — юниты (`Infantry`, `Scout`, `Tank`, `Worker`, `Medic`, `Archer`, `Mage`), имеют статусы (яд, оглушение) и очки действий.
+* **Building** — здания (`Barracks`, `PowerPlant`, `Laboratory`, `Warehouse`, `Hospital`), строятся по ходам.
+* **Terrain** — ландшафт (`Plains`, `Forest`, `Swamp`, `Mountains`), влияет на проходимость.
+* **NeutralObject** — объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), имеют заряды (charges) и эффекты.
 
-## Команды
+## Демонстрационные сценарии
 
-* `create unit <type> at <x>,<y>` — создание юнита.
-* `move unit <id> to <x>,<y>` — перемещение.
-* `attack unit <id> target <id>` — атака.
-* `collect unit <id> at <x>,<y>` — сбор ресурсов.
-* `build <type> at <x>,<y>` — постройка здания.
-* `produce <type> in <buildingId>` — производство юнита в здании.
-* `spawn_object <type> at <x>,<y>` — создание нейтрального объекта.
-* `stats` — статистика.
-* `set_logger <console|file|null>` — смена логгера.
-* `set_format <text|json|csv>` — смена формата.
-* `map` — отрисовка карты.
-* `exit` — выход.
+### Сценарий 1: Сохранение текущего состояния
+Создание юнита и его перемещение, затем сохранение полного состояния игры в файл `game1.sav`.
+![Сценарий 1](docs/save.gif)
 
-## Демонстрационные сценарии (Логирование)
+### Сценарий 2: Загрузка сохранённого состояния
+Загрузка из файла `game1.sav` и проверка
+![Сценарий 2](docs/load.gif)
 
-1. **Логирование в консоль (Text):**
-![Сценарий 1](https://www.upload.ee/image/19987802/scenario1.gif)
-2. **Логирование в файл (JSON):**
-![Сценарий 2](https://www.upload.ee/image/19987818/scenario2.gif)
-3. **Отключение логирования (Null):**
-![Сценарий 3](https://www.upload.ee/image/19987821/scenario3.gif)
-4. **Смена формата (CSV):**
-![Сценарий 4](https://www.upload.ee/image/19987823/scenario4.gif)
+### Сценарий 3: Загрузка повреждённого файла
+Изменение байтов в сохранении приводит к ошибке и отмене загрузки
+![Сценарий 3](docs/corrupted.gif)
+
+### Сценарий 4: Сохранение во время игры (откат)
+Сохранение в середине игры, изменение состояния и откат к сохраненному моменту.
+![Сценарий 4](docs/rollback.gif)
+
+## Безопасность и RAII
+
+**RAII (Resource Acquisition Is Initialization):**
+* `FileLogger` и `GameSaver`/`GameLoader` используют `std::ofstream`/`std::ifstream`. Файлы автоматически закрываются при выходе из области видимости.
+
+**Валидация:**
+* Сигнатура: `GAME_SAVE_V1`.
+* Версия: `1`.
+* Контрольная сумма: **CRC32** (вычисляется от JSON-тела файла).
+
+**Независимость состояния:**
+* `GameMemento` хранит копии данных (`UnitData`, `BaseData`), а не ссылки на живые объекты. Это гарантирует, что изменение состояния игры после сохранения не повлияет на снимок
