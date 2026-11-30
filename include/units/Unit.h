@@ -70,6 +70,7 @@ public:
 
     void applyStatus(StatusEffect type, int duration, int damage = 0);
     bool isStunned() const { return status_.type == StatusEffect::Stunned; }
+    bool isPoisoned() const { return status_.type == StatusEffect::Poisoned; }
     bool hasMoved() const { return hasMovedThisTurn_; }
     void setMoved(bool moved) { hasMovedThisTurn_ = moved; }
     void updateStatus();

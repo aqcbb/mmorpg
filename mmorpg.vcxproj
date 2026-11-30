@@ -212,6 +212,8 @@
     <ClInclude Include="include\handler\handlers\HelpHandler.h" />
     <ClInclude Include="include\manager\ResearchManager.h" />
     <ClInclude Include="include\manager\TimeManager.h" />
+    <ClInclude Include="include\neutral\strategies\PoisonStrategy.h" />
+    <ClInclude Include="include\neutral\strategies\StunStrategy.h" />
     <ClInclude Include="include\units\UnitStatus.h" />
     <ClInclude Include="include\units\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />

@@ -283,12 +283,25 @@ void GameMediator::getStats() const {
 
     oss << "UNITS\n";
     for (const auto& u : unitManager_->getAllUnits()) {
-        oss << "ID: " << u->getId() << " | " << u->getType() << " | HP: " << u->getHealth() << "\n";
+        oss << "ID: " << u->getId() << " | " << u->getType() << " | HP: " << u->getHealth() << " | Status: ";
+
+        if (u->isStunned()) {
+            oss << "[STUNNED]";
+        }
+        else if (u->isPoisoned()) { 
+            oss << "[POISONED]";
+        }
+        else {
+            oss << "[OK]";
+        }
     }
+    oss << "\n";
 
     oss << "BUILDINGS\n";
     for (const auto& b : buildingManager_->getAllBuildings()) {
-        oss << "ID: " << b->getId() << " | " << b->getType() << " | Progress: " << b->getBuildProgress() << "%\n";
+        oss << "ID: " << b->getId() << " | " << b->getType() << " | Progress: ";
+        if (b->getBuildProgress() < 100) oss << b->getBuildProgress() << "%\n";
+        else oss << "COMPLETED\n";
     }
 
     oss << "RESOURCES\n";
