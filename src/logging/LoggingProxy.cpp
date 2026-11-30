@@ -16,6 +16,8 @@ LoggingProxy::LoggingProxy() {
 }
 
 void LoggingProxy::log(const LogEvent& event) {
+	if (isSilent_) return;
+
 	if (currentLogger_) currentLogger_->log(event);
 
 	if (isConsole_ && formatter_) {
