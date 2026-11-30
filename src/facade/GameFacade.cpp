@@ -22,6 +22,7 @@
 #include "command/commands/StatsCommand.h"
 #include "command/commands/SpawnObjectCommand.h"
 #include "command/commands/EndTurnCommand.h"
+#include "command/commands/HelpCommand.h"
 
 #include "handler/handlers/CreateHandler.h"
 #include "handler/handlers/MoveHandler.h"
@@ -164,6 +165,10 @@ void GameFacade::getStats() const {
     if (mediator_) {
         mediator_->getStats();
     }
+}
+
+void GameFacade::showHelp() {
+    executeCommand(std::make_shared<HelpCommand>(mediator_));
 }
 
 void GameFacade::spawnObject(const std::string& type, int x, int y) {

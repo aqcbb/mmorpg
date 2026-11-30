@@ -100,7 +100,7 @@ void Unit::clearInventory() {
     inventory_ = Resources(0, 0, 0);
 }
 
-void Unit::applyStatus(StatusEffect type, int duration, int damage = 0) {
+void Unit::applyStatus(StatusEffect type, int duration, int damage) {
     status_.type = type;
     status_.duration = duration;
     status_.damagePerTurn = damage;
