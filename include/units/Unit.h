@@ -79,6 +79,10 @@ public:
     bool hasMoved() const { return hasMovedThisTurn_; }
     void setMoved(bool moved) { hasMovedThisTurn_ = moved; }
     void updateStatus();
+
+    void setHealth(int current, int max) { health = Health(current, max); }
+    void setAttack(int dmg) { attack = Attack(dmg); }
+    void setArmor(int arm) { armor = Armor(arm); }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Unit& unit) {

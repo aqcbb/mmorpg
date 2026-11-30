@@ -18,4 +18,5 @@ public:
     void updateAll();
     void printAllBuildings() const;
     const std::vector<std::shared_ptr<Building>>& getAllBuildings() const { return buildings_; }
+    void clear() { buildings_.clear(); }
 };

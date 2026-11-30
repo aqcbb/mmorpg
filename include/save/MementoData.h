@@ -4,7 +4,7 @@
 
 struct UnitData {
 	int id;
-    std::string type;
+    int type;
     int health;
     int maxHealth;
     int attack;
@@ -12,7 +12,7 @@ struct UnitData {
     int x, y;
     std::string currentOrder;
     int actionPoints;
-    std::string state;
+    int state;
     int statusDuration;
     int poisonDamage;
 };

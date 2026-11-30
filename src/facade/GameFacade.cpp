@@ -295,7 +295,7 @@ GameMemento GameFacade::createMemento() const {
     for (const auto& u : mediator_->getUnitManager()->getAllUnits()) {
         UnitData ud;
         ud.id = u->getId();
-        ud.type = u->getType();
+        ud.type = static_cast<int>(u->getInfo()->type);
         ud.health = u->getHealth();
         ud.maxHealth = u->getMaxHealth();
         ud.attack = u->getDamageValue();
@@ -303,6 +303,9 @@ GameMemento GameFacade::createMemento() const {
         ud.x = u->getPosition().x;
         ud.y = u->getPosition().y;
         ud.currentOrder = u->getOrder();
+        ud.state = static_cast<int>(u->getStatusEffect());
+        ud.statusDuration = u->getStatusDuration();
+        ud.poisonDamage = u->getPoisonDamage();
 
         unitsData.push_back(ud);
     }
@@ -330,16 +333,70 @@ GameMemento GameFacade::createMemento() const {
 
     MapData mapData;
     auto terrain = mediator_->getTerrainMap();
-    mapData.width = terrain->getWidth();
-    mapData.height = terrain->getHeight();
+    for (int y = 0; y < mapData.height; ++y) {
+        std::vector<int> row;
+        for (int x = 0; x < mapData.width; ++x) {
+            auto t = terrain->getTerrainAt(x, y);
+            char sym = t->getSymbol();
+            if (sym == '.') row.push_back(0);
+            else if (sym == '^') row.push_back(1);
+            else if (sym == '~') row.push_back(2);
+            else if (sym == 'M') row.push_back(3);
+            else row.push_back(0);
+        }
+        mapData.terrainTypes.push_back(row);
+    }
 
     GameProgressData progress;
     progress.currentResearch = mediator_->getResearchManager().getCurrentResearch();
     progress.researchProgress = mediator_->getResearchManager().getProgress();
+    progress.completedTechs = mediator_->getResearchManager().getCompletedTechs();
     progress.turnNumber = mediator_->getTimeManager().getTurn();
     progress.dayNumber = mediator_->getTimeManager().getDay();
+    progress.timeOfDay = static_cast<int>(mediator_->getTimeManager().getTime());
 
-    std::vector<NeutralObjectData> objData;
+    std::vector<NeutralObjectData> objData = mediator_->getAllObjectsData();
 
     return GameMemento(unitsData, baseData, mapData, objData, progress, 1, "CHECKSUM");
+}
+
+void GameFacade::restore(const GameMemento& memento) {
+    if (!mediator_) return;
+
+    mediator_->getUnitManager()->clear();
+    mediator_->getBuildingManager()->clear();
+
+    const BaseData& baseData = memento.getBase();
+    auto base = mediator_->getBase();
+    base->setHealth(baseData.health);
+    base->setMaxUnits(baseData.maxUnits);
+    base->setDefenseLevel(baseData.defenseLevel);
+    Resources res(baseData.wood, baseData.metal, baseData.energy);
+    base->setResources(res);
+
+    for (const auto& bd : baseData.buildings) {
+        auto b = mediator_->getBuildingManager()->buildBuilding(bd.type, bd.x, bd.y);
+        if (b) {
+            b->setHealth(bd.health);
+            b->setBuildProgress(bd.buildProgress);
+        }
+    }
+
+    for (const auto& ud : memento.getUnits()) {
+        auto unit = base->createUnit(static_cast<UnitType>(ud.type), ud.x, ud.y);
+        if (unit) {
+            unit->setHealth(ud.health, ud.maxHealth);
+            unit->setAttack(ud.attack);
+            unit->setArmor(ud.armor);
+            unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
+            mediator_->getUnitManager()->addUnit(unit);
+        }
+    }
+
+    const GameProgressData& progress = memento.getProgress();
+    mediator_->getTimeManager().setTimeState(progress.turnNumber, progress.dayNumber, progress.timeOfDay);
+
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "SAVE", "Game state restored successfully."));
+    }
 }

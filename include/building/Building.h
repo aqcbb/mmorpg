@@ -28,4 +28,7 @@ public:
     int getBuildProgress() const { return buildProgress_; }
     bool isCompleted() const { return buildProgress_ >= 100; }
     char getSymbol() const { return symbol_; }
+
+    void setHealth(int hp) { health_ = hp; }
+    void setBuildProgress(int prog) { buildProgress_ = prog; }
 };

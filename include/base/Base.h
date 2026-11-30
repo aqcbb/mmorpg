@@ -44,6 +44,11 @@ public:
 	std::shared_ptr<Unit> getUnitById(int id) const;
 	size_t getUnitCount() const { return units_.size(); }
 	size_t getBuildingCount() const { return buildings_.size(); }
+
+	void setHealth(int hp) { health_ = hp; }
+	void setMaxUnits(int max) { maxUnits_ = max; }
+	void setDefenseLevel(int def) { defenseLevel_ = def; }
+	void setResources(const Resources& res) { resources_ = res; }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Base& base) {
