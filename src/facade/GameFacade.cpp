@@ -130,8 +130,8 @@ void GameFacade::processInput(const std::string& input) {
         std::cout << "\n[COMMANDS]\n"
             << "help  (show all available commands)\n"
             << "stats (show game statistics)\n"
-            << "save\n"
-            << "load\n"
+            << "save <filename> \n"
+            << "load <filename>\n"
             << "exit  (quit game)\n\n";
     }
 
