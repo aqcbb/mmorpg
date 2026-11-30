@@ -281,7 +281,7 @@ void GameMediator::getStats() const {
 
     oss << "\t[GAME STATS]\n";
 
-    oss << "UNITS\n";
+    oss << "1. UNITS\n";
     for (const auto& u : unitManager_->getAllUnits()) {
         oss << "ID: " << u->getId() << " | " << u->getType() << " | HP: " << u->getHealth() << " | Status: ";
 
@@ -294,22 +294,23 @@ void GameMediator::getStats() const {
         else {
             oss << "[OK]";
         }
+        
+        oss << "\n";
     }
-    oss << "\n";
 
-    oss << "BUILDINGS\n";
+    oss << "2. BUILDINGS\n";
     for (const auto& b : buildingManager_->getAllBuildings()) {
         oss << "ID: " << b->getId() << " | " << b->getType() << " | Progress: ";
         if (b->getBuildProgress() < 100) oss << b->getBuildProgress() << "%\n";
         else oss << "COMPLETED\n";
     }
 
-    oss << "RESOURCES\n";
+    oss << "3. RESOURCES\n";
     oss << "Wood: " << base_->getResources().getWood()
         << " | Metal: " << base_->getResources().getMetal()
         << " | Energy: " << base_->getResources().getEnergy() << "\n";
 
-    oss << "RESEARCH\n";
+    oss << "4. RESEARCH\n";
     if (researchManager_.getCurrentResearch() != "None") { 
         oss << researchManager_.getCurrentResearch() << ": " << researchManager_.getProgress() << "%\n";
     }
@@ -323,7 +324,7 @@ void GameMediator::getStats() const {
     }
     oss << "\n";
 
-    oss << "NEUTRAL OBJECTS\n";
+    oss << "5. NEUTRAL OBJECTS\n";
     bool anyObjects = false;
     for (int y = 0; y < objects_.size(); ++y) {
         for (int x = 0; x < objects_[y].size(); ++x) {

@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include "logging/ILogger.h"
 
 class Building {
 protected:
@@ -10,9 +11,10 @@ protected:
     int x_, y_;
     int buildProgress_;
     char symbol_;
+    std::shared_ptr<ILogger> logger_;
 
 public:
-    Building(int id, std::string type, int hp, char sym, int x, int y);
+    Building(int id, std::string type, int hp, char sym, int x, int y, std::shared_ptr<ILogger> logger);
     virtual ~Building() = default;
 
     virtual void update();
