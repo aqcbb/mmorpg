@@ -418,6 +418,7 @@ void GameFacade::restore(const GameMemento& memento) {
     const auto& mapData = memento.getMap();
 
     if (!mapData.terrainTypes.empty() && !mapData.terrainTypes[0].empty()) {
+        terrain->setGeneratingMode(true);
         for (int y = 0; y < mapData.height; ++y) {
             for (int x = 0; x < mapData.width; ++x) {
                 int type = mapData.terrainTypes[y][x];
@@ -427,6 +428,7 @@ void GameFacade::restore(const GameMemento& memento) {
                 else if (type == 3) terrain->setTerrainAt(x, y, std::make_shared<Mountains>());
             }
         }
+        terrain->setGeneratingMode(false);
     }
 
     for (const auto& od : memento.getObjects()) {

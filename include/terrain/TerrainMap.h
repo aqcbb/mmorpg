@@ -24,4 +24,5 @@ public:
 	bool inBounds(int x, int y) const;
 
 	void generateRandomTerrain();
+	void setGeneratingMode(bool generating) { isGenerating_ = generating; }
 };
