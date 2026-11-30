@@ -186,6 +186,9 @@
     <ClCompile Include="src\handler\handlers\LoadHandler.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="src\save\Serialization.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\attributes\Health.h">
@@ -567,6 +570,9 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="include\handler\handlers\LoadHandler.h">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="include\save\Serialization.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
   </ItemGroup>

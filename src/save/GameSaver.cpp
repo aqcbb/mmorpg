@@ -1,4 +1,5 @@
 #include "save/GameSaver.h"
+#include "save/Serialization.h"
 #include "facade/GameFacade.h"
 #include <fstream>
 #include <iostream>
@@ -26,11 +27,7 @@ void GameSaver::save(GameFacade& facade, const std::string& filename) {
     json << "  \"units\": [\n";
     const auto& units = memento.getUnits();
     for (size_t i = 0; i < units.size(); ++i) {
-        const auto& u = units[i];
-        json << "    { \"id\": " << u.id << ", \"type\": " << u.type
-            << ", \"health\": " << u.health << ", \"maxHealth\": " << u.maxHealth
-            << ", \"attack\": " << u.attack << ", \"armor\": " << u.armor
-            << ", \"x\": " << u.x << ", \"y\": " << u.y << " }";
+        json << "    " << serializeUnit(units[i]);
         if (i < units.size() - 1) json << ",";
         json << "\n";
     }
@@ -42,9 +39,7 @@ void GameSaver::save(GameFacade& facade, const std::string& filename) {
         << ", \"wood\": " << base.wood << ", \"metal\": " << base.metal << ", \"energy\": " << base.energy << ",\n";
     json << "    \"buildings\": [\n";
     for (size_t i = 0; i < base.buildings.size(); ++i) {
-        const auto& b = base.buildings[i];
-        json << "      { \"id\": " << b.id << ", \"type\": \"" << b.type << "\", \"x\": " << b.x
-            << ", \"y\": " << b.y << ", \"buildProgress\": " << b.buildProgress << " }";
+        json << "      " << serializeBuilding(base.buildings[i]);
         if (i < base.buildings.size() - 1) json << ",";
         json << "\n";
     }
@@ -54,9 +49,7 @@ void GameSaver::save(GameFacade& facade, const std::string& filename) {
     json << "  \"objects\": [\n";
     const auto& objects = memento.getObjects();
     for (size_t i = 0; i < objects.size(); ++i) {
-        const auto& o = objects[i];
-        json << "    { \"type\": \"" << o.type << "\", \"x\": " << o.x << ", \"y\": " << o.y
-            << ", \"isUsed\": " << (o.isUsed ? "true" : "false") << ", \"charges\": " << o.charges << " }";
+        json << "    " << serializeObject(objects[i]);
         if (i < objects.size() - 1) json << ",";
         json << "\n";
     }
@@ -99,4 +92,6 @@ void GameSaver::save(GameFacade& facade, const std::string& filename) {
     file << "CRC: " << crc << "\n";
     file << jsonStr;
     file.close();
+
+    std::cout << "[GameSaver] Game saved to " << filename << "\n";
 }

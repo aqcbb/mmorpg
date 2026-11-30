@@ -151,6 +151,7 @@
     <ClCompile Include="src\save\FileValidator.cpp" />
     <ClCompile Include="src\save\GameLoader.cpp" />
     <ClCompile Include="src\save\GameSaver.cpp" />
+    <ClCompile Include="src\save\Serialization.cpp" />
     <ClCompile Include="src\units\UnitTypeInfo.cpp" />
     <ClCompile Include="src\facade\GameFacade.cpp" />
     <ClCompile Include="src\factories\ConcreteUnitFactory.cpp" />
@@ -230,6 +231,7 @@
     <ClInclude Include="include\save\GameMemento.h" />
     <ClInclude Include="include\save\GameSaver.h" />
     <ClInclude Include="include\save\MementoData.h" />
+    <ClInclude Include="include\save\Serialization.h" />
     <ClInclude Include="include\units\UnitStatus.h" />
     <ClInclude Include="include\units\UnitType.h" />
     <ClInclude Include="include\facade\GameFacade.h" />
