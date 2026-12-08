@@ -210,18 +210,47 @@ void GameMediator::attack(int attackerId, int targetId) {
         return;
     }
 
+    bool isNight = (timeManager_.getTime() == TimeOfDay::Night);
+
     int dist = (std::max)(std::abs(attacker->getPosition().x - target->getPosition().x),
         std::abs(attacker->getPosition().y - target->getPosition().y));
-    int range = (attacker->getType() == "Archer" || attacker->getType() == "Mage") ? 3 : 1;
+
+    int range = 1;
+    if (attacker->getType() == "Archer" || attacker->getType() == "Mage") {
+        range = isNight ? 2 : 3;
+    }
+
     if (dist > range) {
-        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Target is out of attack range"));
+        if (logger_) {
+            std::string reason = isNight ? "Target is out of range (night visibility reduced to 2)" : "Target is out of attack range";
+            logger_->log(LogEvent("ERROR", "COMBAT", reason));
+        }
         return;
     }
 
-    int dmg = combatSystem_->calculateDamage(*attacker, *target);
-    combatSystem_->resolveCombat(*attacker, *target);
+    int originalAtk = attacker->getDamageValue();
+
+    if (isNight && attacker->getType() == "Scout") {
+        attacker->setAttack(originalAtk + 5);
+        if (logger_) logger_->log(LogEvent("INFO", "COMBAT", "Night ambush! Scout gains +5 ATK"));
+    }
+
+    double coverBonus = 0.0;
+    if (terrainMap_) {
+        auto targetTerrain = terrainMap_->getTerrainAt(target->getPosition().x, target->getPosition().y);
+        if (targetTerrain && target->getInfo()) {
+            coverBonus = targetTerrain->getDefenseBonus(target->getInfo()->type);
+        }
+    }
+
+    int actualDmg = combatSystem_->resolveCombat(*attacker, *target, coverBonus);
+
+    if (isNight && attacker->getType() == "Scout") {
+        attacker->setAttack(originalAtk);
+    }
+
     attacker->setActed(true);
-    notifyCombatResolved(attackerId, targetId, dmg);
+    notifyCombatResolved(attackerId, targetId, actualDmg);
 
     if (!target->isAlive()) {
         unitManager_->removeUnit(targetId);
