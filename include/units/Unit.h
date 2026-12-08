@@ -88,6 +88,7 @@ public:
     void setAttack(int dmg) { attack = Attack(dmg); }
     void setArmor(int arm) { armor = Armor(arm); }
     void setMana(int m) { mana = Mana(m, mana.getMax()); }
+    void setPosition(Point newPos) { position = newPos; }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Unit& unit) {

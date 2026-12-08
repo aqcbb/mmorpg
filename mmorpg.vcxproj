@@ -148,6 +148,7 @@
     <ClCompile Include="src\command\commands\StatsCommand.cpp" />
     <ClCompile Include="src\handler\handlers\LoadHandler.cpp" />
     <ClCompile Include="src\handler\handlers\SaveHandler.cpp" />
+    <ClCompile Include="src\handler\handlers\UndoHandler.cpp" />
     <ClCompile Include="src\save\FileValidator.cpp" />
     <ClCompile Include="src\save\GameLoader.cpp" />
     <ClCompile Include="src\save\GameSaver.cpp" />
@@ -222,6 +223,7 @@
     <ClInclude Include="include\handler\handlers\HelpHandler.h" />
     <ClInclude Include="include\handler\handlers\LoadHandler.h" />
     <ClInclude Include="include\handler\handlers\SaveHandler.h" />
+    <ClInclude Include="include\handler\handlers\UndoHandler.h" />
     <ClInclude Include="include\handler\HandlerUtils.h" />
     <ClInclude Include="include\manager\ResearchManager.h" />
     <ClInclude Include="include\manager\TimeManager.h" />

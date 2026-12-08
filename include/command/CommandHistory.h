@@ -12,6 +12,17 @@ public:
         history_.push_back(cmd);
     }
 
+    std::shared_ptr<Command> pop() {
+        if (history_.empty()) return nullptr;
+        auto cmd = history_.back();
+        history_.pop_back();
+        return cmd;
+    }
+
+    void clear() { history_.clear(); }
+
+    bool empty() { return history_.empty(); }
+
     void undo() {
         if (!history_.empty()) {
             history_.pop_back();

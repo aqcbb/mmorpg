@@ -37,9 +37,7 @@ public:
     void endTurn();
 
     void executeCommand(std::shared_ptr<Command> cmd);
-    void undoLastCommand() {
-        history_.undo();
-    }
+    void undoLastCommand();
 	void processInput(const std::string& input);
 
     void renderMap() const;

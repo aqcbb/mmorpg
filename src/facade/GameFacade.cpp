@@ -44,6 +44,7 @@
 #include "handler/handlers/LoggerHandler.h"
 #include "handler/handlers/SpawnObjectHandler.h"
 #include "handler/handlers/EndTurnHandler.h"
+#include "handler/handlers/UndoHandler.h"
 #include "handler/handlers/HelpHandler.h"
 #include "handler/handlers/SaveHandler.h"
 #include "handler/handlers/LoadHandler.h"
@@ -74,6 +75,7 @@ void GameFacade::init() {
     auto loggerHandler = std::make_shared<LoggerHandler>(shared_from_this());
     auto spawnObjectHandler = std::make_shared<SpawnObjectHandler>(shared_from_this());
     auto endTurnHandler = std::make_shared<EndTurnHandler>(shared_from_this());
+    auto undoHandler = std::make_shared<UndoHandler>(shared_from_this());
     auto helpHandler = std::make_shared<HelpHandler>(shared_from_this());
     auto saveHandler = std::make_shared<SaveHandler>(shared_from_this());
     auto loadHandler = std::make_shared<LoadHandler>(shared_from_this());
@@ -90,7 +92,8 @@ void GameFacade::init() {
     produce->setNext(stats);
     stats->setNext(mapHandler);
     mapHandler->setNext(endTurnHandler);
-    endTurnHandler->setNext(loggerHandler);
+    endTurnHandler->setNext(undoHandler);
+    undoHandler->setNext(loggerHandler);
     loggerHandler->setNext(helpHandler);
     helpHandler->setNext(saveHandler);
     saveHandler->setNext(loadHandler);
@@ -142,39 +145,57 @@ void GameFacade::processInput(const std::string& input) {
 }
 
 void GameFacade::createUnit(UnitType type, int x, int y) {
-    executeCommand(std::make_shared<CreateUnitCommand>(mediator_, type, x, y));
+    if (mediator_) {
+        executeCommand(std::make_shared<CreateUnitCommand>(mediator_, type, x, y));
+    }
 }
 
 void GameFacade::moveUnit(int unitId, int x, int y) {
-    executeCommand(std::make_shared<MoveUnitCommand>(mediator_, unitId, x, y));
+    if (mediator_) {
+        executeCommand(std::make_shared<MoveUnitCommand>(mediator_, unitId, x, y));
+    }
 }
 
 void GameFacade::attack(int attackerId, int targetId) {
-    executeCommand(std::make_shared<AttackCommand>(mediator_, attackerId, targetId));
+    if (mediator_) {
+        executeCommand(std::make_shared<AttackCommand>(mediator_, attackerId, targetId));
+    }
 }
 
 void GameFacade::collectResource(int unitId, int x, int y) {
-    executeCommand(std::make_shared<CollectResourceCommand>(mediator_, unitId, x, y));
+    if (mediator_) {
+        executeCommand(std::make_shared<CollectResourceCommand>(mediator_, unitId, x, y));
+    }
 }
 
 void GameFacade::heal(int unitId, int targetId) {
-    executeCommand(std::make_shared<HealCommand>(mediator_, unitId, targetId));
+    if (mediator_) {
+        executeCommand(std::make_shared<HealCommand>(mediator_, unitId, targetId));
+    }
 }
 
 void GameFacade::buildBuilding(const std::string& type, int x, int y) {
-    executeCommand(std::make_shared<BuildBuildingCommand>(mediator_, type, x, y));
+    if (mediator_) {
+        executeCommand(std::make_shared<BuildBuildingCommand>(mediator_, type, x, y));
+    }
 }
 
 void GameFacade::research(const std::string& techId) {
-    executeCommand(std::make_shared<ResearchCommand>(mediator_, techId));
+    if (mediator_) {
+        executeCommand(std::make_shared<ResearchCommand>(mediator_, techId));
+    }
 }
 
 void GameFacade::distributeResources(const std::string& from, const std::string& to, int amount) {
-    executeCommand(std::make_shared<DistributeResourcesCommand>(mediator_, from, to, amount));
+    if (mediator_) {
+        executeCommand(std::make_shared<DistributeResourcesCommand>(mediator_, from, to, amount));
+    }
 }
 
 void GameFacade::produceUnit(int buildingId, UnitType type) {
-    executeCommand(std::make_shared<ProduceUnitCommand>(mediator_, buildingId, type));
+    if (mediator_) {
+        executeCommand(std::make_shared<ProduceUnitCommand>(mediator_, buildingId, type));
+    }
 }
 
 void GameFacade::getStats() const {
@@ -184,15 +205,34 @@ void GameFacade::getStats() const {
 }
 
 void GameFacade::showHelp() {
-    executeCommand(std::make_shared<HelpCommand>(mediator_));
+    if (mediator_) {
+        executeCommand(std::make_shared<HelpCommand>(mediator_));
+    }
 }
 
 void GameFacade::spawnObject(const std::string& type, int x, int y) {
-    executeCommand(std::make_shared<SpawnObjectCommand>(mediator_, type, x, y));
+    if (mediator_) {
+        executeCommand(std::make_shared<SpawnObjectCommand>(mediator_, type, x, y));
+    }
 }
 
 void GameFacade::endTurn() {
-    executeCommand(std::make_shared<EndTurnCommand>(mediator_));
+    if (mediator_) {
+        executeCommand(std::make_shared<EndTurnCommand>(mediator_));
+        history_.clear();
+    }
+}
+
+void GameFacade::undoLastCommand() {
+    while (!history_.empty()) {
+        auto cmd = history_.pop();
+        if (cmd && cmd->undo()) {
+            return;
+        }
+    }
+    if (logger_) {
+        logger_->log(LogEvent("WARNING", "COMMAND", "Nothing to undo"));
+    }
 }
 
 void GameFacade::renderMap() const {
@@ -436,6 +476,7 @@ void GameFacade::restore(const GameMemento& memento) {
     mediator_->getBase()->clearUnits();
     mediator_->getBuildingManager()->clear();
     mediator_->clearObjects();
+    history_.clear();
 
     const BaseData& baseData = memento.getBase();
     auto base = mediator_->getBase();
