@@ -375,8 +375,13 @@ void GameMediator::endTurn() {
     buildingManager_->updateAll();
     researchManager_.update();
 
-    for (auto& unit : unitManager_->getAllUnits()) {
+    auto unitsCopy = unitManager_->getAllUnits();
+    for (auto& unit : unitsCopy) {
         unit->updateStatus();
+        if (!unit->isAlive()) {
+            unitManager_->removeUnit(unit->getId());
+            base_->removeUnit(unit->getId());
+        }
     }
 
     if (logger_) {
