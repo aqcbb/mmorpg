@@ -43,6 +43,15 @@ namespace {
         return false;
     }
 
+    bool hasCompletedLaboratory(const std::shared_ptr<BuildingManager>& bldMgr) {
+        if (!bldMgr) return false;
+        for (const auto& b : bldMgr->getAllBuildings()) {
+            if (b->getType() == "Laboratory" && b->getBuildProgress() >= 100) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 GameMediator::GameMediator(std::shared_ptr<ILogger> logger)
@@ -379,6 +388,12 @@ void GameMediator::produceUnit(int buildingId, UnitType type) {
 }
 
 void GameMediator::research(const std::string& techId) {
+    if (!hasCompletedLaboratory(buildingManager_)) {
+        if (logger_) {
+            logger_->log(LogEvent("ERROR", "RESEARCH", "Requires a completed Laboratory to start research"));
+        }
+        return;
+    }
     researchManager_.startResearch(techId);
 }
 
@@ -386,7 +401,16 @@ void GameMediator::endTurn() {
     timeManager_.nextTurn();
     buildingManager_->updateAll();
 
-    std::string completedTech = researchManager_.update();
+    std::string completedTech;
+    if (hasCompletedLaboratory(buildingManager_)) {
+        completedTech = researchManager_.update();
+    }
+    else if (researchManager_.getCurrentResearch() != "None") {
+        if (logger_) {
+            logger_->log(LogEvent("WARNING", "RESEARCH", "Research paused: no completed Laboratory available"));
+        }
+    }
+
     if (!completedTech.empty()) {
         if (completedTech == "armor") {
             for (auto& u : unitManager_->getAllUnits()) {
