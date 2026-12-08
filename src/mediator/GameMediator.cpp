@@ -11,36 +11,59 @@
 #include "neutral/objects/Trap.h"
 #include "neutral/objects/Altar.h"
 #include "neutral/objects/EnergySource.h"
+#include "facade/GameFacade.h"
+#include "save/GameSaver.h"
+#include "save/GameLoader.h"
+#include "save/GameMemento.h"
 #include <iostream>
 #include <sstream>
+#include <cmath>
+#include <algorithm>
 
-GameMediator::GameMediator(std::shared_ptr<ILogger> logger) : logger_(logger), researchManager_(logger) {
+namespace {
+
+    bool isCellBlocked(int x, int y, const std::shared_ptr<TerrainMap>& map,
+        const std::shared_ptr<BuildingManager>& bldMgr,
+        const std::shared_ptr<UnitManager>& unitMgr,
+        const std::shared_ptr<NeutralObject>& obj,
+        bool allowObjects = false) {
+        if (!map || !map->inBounds(x, y)) return true;
+        if (x == 0 || y == 0 || x == map->getWidth() - 1 || y == map->getHeight() - 1) return true;
+        if (x == 1 && y == 1) return true;
+
+        for (const auto& b : bldMgr->getAllBuildings()) {
+            if (b->getX() == x && b->getY() == y) return true;
+        }
+        for (const auto& u : unitMgr->getAllUnits()) {
+            if (u->getPosition().x == x && u->getPosition().y == y) return true;
+        }
+        if (!allowObjects && obj != nullptr) return true;
+
+        return false;
+    }
+
+}
+
+GameMediator::GameMediator(std::shared_ptr<ILogger> logger)
+    : logger_(logger), researchManager_(logger) {
     base_ = std::make_shared<Base>(1000, 50, 5, logger_);
-
     unitManager_ = std::make_shared<UnitManager>(logger_);
     buildingManager_ = std::make_shared<BuildingManager>(logger_);
-
     resourceSystem_ = std::make_shared<ResourceSystem>();
     combatSystem_ = std::make_shared<CombatSystem>(logger_);
-
     terrainMap_ = std::make_shared<TerrainMap>(40, 20, logger_);
     terrainMap_->generateRandomTerrain();
 }
 
 void GameMediator::createUnit(UnitType type, int x, int y) {
-    if (!terrainMap_ || !terrainMap_->inBounds(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot create unit: out of bounds"));
+    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot create unit: cell is invalid or occupied"));
         return;
     }
 
     auto terrain = terrainMap_->getTerrainAt(x, y);
     if (!terrain->isPassable(type)) {
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot create unit: terrain is not passable for this unit type"));
-        return;
-    }
-
-    if (auto obj = getObjectAt(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot create unit: a neutral object is already on this cell!"));
         return;
     }
 
@@ -55,16 +78,9 @@ void GameMediator::createUnit(UnitType type, int x, int y) {
 }
 
 void GameMediator::moveUnit(int unitId, int x, int y) {
-    if (!terrainMap_ || !terrainMap_->inBounds(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot move unit: out of bounds"));
+    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), true)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot move unit: cell is blocked or out of bounds"));
         return;
-    }
-
-    for (const auto& b : buildingManager_->getAllBuildings()) {
-        if (b->getX() == x && b->getY() == y) {
-            if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot move unit: building '" + b->getType() + "' is on this cell!"));
-            return;
-        }
     }
 
     auto unit = unitManager_->getUnitById(unitId);
@@ -72,7 +88,6 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit not found"));
         return;
     }
-
     if (unit->isStunned()) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit is stunned and cannot move"));
         return;
@@ -95,7 +110,6 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
             logger_->log(LogEvent("INFO", "ENV", "Unit " + std::to_string(unitId) + " stepped on a neutral object!"));
         }
         obj->interact(*unit);
-
         if (obj->isUsed() || obj->getCharges() <= 0) {
             objects_[y][x] = nullptr;
         }
@@ -103,20 +117,8 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
 }
 
 void GameMediator::spawnObject(const std::string& type, int x, int y) {
-    if (!terrainMap_ || !terrainMap_->inBounds(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "ENV", "Cannot spawn object: out of bounds"));
-        return;
-    }
-
-    for (const auto& b : buildingManager_->getAllBuildings()) {
-        if (b->getX() == x && b->getY() == y) {
-            if (logger_) logger_->log(LogEvent("ERROR", "ENV", "Cannot spawn object: building '" + b->getType() + "' is on this cell!"));
-            return;
-        }
-    }
-
-    if (getObjectAt(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "ENV", "Cannot spawn object: cell is already occupied"));
+    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "ENV", "Cannot spawn object: cell is invalid or occupied"));
         return;
     }
 
@@ -132,36 +134,83 @@ void GameMediator::spawnObject(const std::string& type, int x, int y) {
         return;
     }
 
-    if (objects_.size() <= y) objects_.resize(y + 1);
-    if (objects_[y].size() <= x) objects_[y].resize(x + 1);
+    if (objects_.size() <= static_cast<size_t>(y)) objects_.resize(y + 1);
+    if (objects_[y].size() <= static_cast<size_t>(x)) objects_[y].resize(x + 1);
 
     objects_[y][x] = obj;
-    if (logger_) logger_->log(LogEvent("INFO", "ENV", "Spawned " + type + " at (" + std::to_string(x) + "," + std::to_string(y) + ")"));
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "ENV", "Spawned " + type + " at (" + std::to_string(x) + "," + std::to_string(y) + ")"));
+    }
 }
 
 std::shared_ptr<NeutralObject> GameMediator::getObjectAt(int x, int y) const {
     if (!terrainMap_ || !terrainMap_->inBounds(x, y)) return nullptr;
-
-    if (y >= objects_.size() || x >= objects_[y].size()) return nullptr;
-
+    if (y < 0 || x < 0 || static_cast<size_t>(y) >= objects_.size() || static_cast<size_t>(x) >= objects_[y].size()) {
+        return nullptr;
+    }
     return objects_[y][x];
 }
 
+void GameMediator::clearObjects() {
+    objects_.clear();
+}
+
+std::vector<NeutralObjectData> GameMediator::getAllObjectsData() const {
+    std::vector<NeutralObjectData> result;
+    for (size_t y = 0; y < objects_.size(); ++y) {
+        for (size_t x = 0; x < objects_[y].size(); ++x) {
+            if (objects_[y][x]) {
+                NeutralObjectData data;
+                data.type = objects_[y][x]->getTypeName();
+                data.x = static_cast<int>(x);
+                data.y = static_cast<int>(y);
+                data.isUsed = objects_[y][x]->isUsed();
+                data.charges = objects_[y][x]->getCharges();
+                result.push_back(data);
+            }
+        }
+    }
+    return result;
+}
+
 void GameMediator::attack(int attackerId, int targetId) {
+    if (attackerId == targetId) {
+        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Unit cannot attack itself"));
+        return;
+    }
+
     auto attacker = unitManager_->getUnitById(attackerId);
     auto target = unitManager_->getUnitById(targetId);
 
-    if (attacker && target) {
-        int dmg = combatSystem_->calculateDamage(*attacker, *target);
-        combatSystem_->resolveCombat(*attacker, *target);
-        notifyCombatResolved(attackerId, targetId, dmg);
-        if (!target->isAlive()) {
-            unitManager_->removeUnit(targetId);
-            base_->removeUnit(targetId);
-        }
-    }
-    else {
+    if (!attacker || !target) {
         if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Attacker or target not found"));
+        return;
+    }
+    if (attacker->isStunned()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Attacker is stunned"));
+        return;
+    }
+    if (attacker->hasActed()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Attacker has already acted this turn"));
+        return;
+    }
+
+    int dist = (std::max)(std::abs(attacker->getPosition().x - target->getPosition().x),
+        std::abs(attacker->getPosition().y - target->getPosition().y));
+    int range = (attacker->getType() == "Archer" || attacker->getType() == "Mage") ? 3 : 1;
+    if (dist > range) {
+        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Target is out of attack range"));
+        return;
+    }
+
+    int dmg = combatSystem_->calculateDamage(*attacker, *target);
+    combatSystem_->resolveCombat(*attacker, *target);
+    attacker->setActed(true);
+    notifyCombatResolved(attackerId, targetId, dmg);
+
+    if (!target->isAlive()) {
+        unitManager_->removeUnit(targetId);
+        base_->removeUnit(targetId);
     }
 }
 
@@ -171,10 +220,30 @@ void GameMediator::collectResource(int unitId, int x, int y) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit not found"));
         return;
     }
+    if (unit->isStunned() || unit->hasActed()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit cannot act right now"));
+        return;
+    }
+    if (!terrainMap_ || !terrainMap_->inBounds(x, y)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Coordinates out of bounds"));
+        return;
+    }
+
+    int dist = (std::max)(std::abs(unit->getPosition().x - x), std::abs(unit->getPosition().y - y));
+    if (dist > 1) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Resource is too far away"));
+        return;
+    }
 
     if (auto obj = getObjectAt(x, y)) {
         obj->interact(*unit);
-        if (logger_) logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " gathered from neutral object"));
+        unit->setActed(true);
+        if (obj->isUsed() || obj->getCharges() <= 0) {
+            objects_[y][x] = nullptr;
+        }
+        if (logger_) {
+            logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " gathered from neutral object"));
+        }
         return;
     }
 
@@ -182,12 +251,8 @@ void GameMediator::collectResource(int unitId, int x, int y) {
     char sym = terrain->getSymbol();
 
     Resources loot;
-    if (sym == '^') {
-        loot = Resources(10, 0, 0);
-    }
-    else if (sym == 'M') {
-        loot = Resources(0, 5, 0);
-    }
+    if (sym == '^') loot = Resources(10, 0, 0);
+    else if (sym == 'M') loot = Resources(0, 5, 0);
     else {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot gather from this terrain"));
         return;
@@ -195,6 +260,7 @@ void GameMediator::collectResource(int unitId, int x, int y) {
 
     unit->addResources(loot);
     base_->addResources(loot);
+    unit->setActed(true);
 
     if (logger_) {
         logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " gathered resources from terrain"));
@@ -204,31 +270,39 @@ void GameMediator::collectResource(int unitId, int x, int y) {
 void GameMediator::heal(int unitId, int targetId) {
     auto unit = unitManager_->getUnitById(unitId);
     auto target = unitManager_->getUnitById(targetId);
-    if (unit && target) {
-        target->heal(30);
-    }
-    else {
+
+    if (!unit || !target) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Healer or target not found"));
+        return;
     }
+    if (unit->getType() != "Medic") {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Only Medic can heal"));
+        return;
+    }
+    if (unit->isStunned() || unit->hasActed()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Medic cannot act right now"));
+        return;
+    }
+    int dist = (std::max)(std::abs(unit->getPosition().x - target->getPosition().x),
+        std::abs(unit->getPosition().y - target->getPosition().y));
+    if (dist > 2) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Target is too far to heal"));
+        return;
+    }
+    target->heal(30);
+    unit->setActed(true);
 }
 
 void GameMediator::buildBuilding(const std::string& type, int x, int y) {
-    if (!terrainMap_ || !terrainMap_->inBounds(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot build: out of bounds"));
+    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot build: cell is invalid or occupied"));
         return;
     }
-
     auto terrain = terrainMap_->getTerrainAt(x, y);
     if (terrain->getSymbol() == 'M') {
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot build: terrain is not suitable for building"));
         return;
     }
-
-    if (getObjectAt(x, y)) {
-        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot build: object is on this cell!"));
-        return;
-    }
-
     auto b = buildingManager_->buildBuilding(type, x, y);
     if (b) {
         base_->addBuilding(b);
@@ -236,11 +310,12 @@ void GameMediator::buildBuilding(const std::string& type, int x, int y) {
 }
 
 void GameMediator::distributeResources(const std::string& from, const std::string& to, int amount) {
-    if (!base_) return;
-
+    if (!base_ || amount <= 0) {
+        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Invalid resource amount"));
+        return;
+    }
     Resources current = base_->getResources();
     Resources cost;
-
     if (from == "wood") {
         if (current.getWood() < amount) {
             if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Not enough wood"));
@@ -266,115 +341,47 @@ void GameMediator::distributeResources(const std::string& from, const std::strin
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Unknown resource type"));
         return;
     }
-
     if (base_->spendResources(cost)) {
-        if (logger_) logger_->log(LogEvent("INFO", "BASE", "Distributed " + std::to_string(amount) + " " + from + " to " + to));
+        if (logger_) {
+            logger_->log(LogEvent("INFO", "BASE", "Distributed " + std::to_string(amount) + " " + from + " to " + to));
+        }
         notifyResourceCollected(0, amount);
     }
 }
 
-std::vector<NeutralObjectData> GameMediator::getAllObjectsData() const {
-    std::vector<NeutralObjectData> result;
-    for (int y = 0; y < objects_.size(); ++y) {
-        for (int x = 0; x < objects_[y].size(); ++x) {
-            if (objects_[y][x]) {
-                NeutralObjectData data;
-                data.type = objects_[y][x]->getTypeName();
-                data.x = x;
-                data.y = y;
-                data.isUsed = objects_[y][x]->isUsed();
-                data.charges = objects_[y][x]->getCharges();
-                result.push_back(data);
-            }
-        }
-    }
-    return result;
-}
-
 void GameMediator::produceUnit(int buildingId, UnitType type) {
-    buildingManager_->produceUnit(buildingId, type);
-}
-
-void GameMediator::getStats() const {
-    std::ostringstream oss;
-
-    oss << "\t[GAME STATS]\n";
-
-    oss << "1. UNITS\n";
-    for (const auto& u : unitManager_->getAllUnits()) {
-        oss << "ID: " << u->getId() << " | " << u->getType() << " | HP: " << u->getHealth() << " | Status: ";
-
-        if (u->isStunned()) {
-            oss << "[STUNNED]";
-        }
-        else if (u->isPoisoned()) { 
-            oss << "[POISONED]";
-        }
-        else {
-            oss << "[OK]";
-        }
-        
-        oss << "\n";
+    auto b = buildingManager_->getBuildingById(buildingId);
+    if (!b) {
+        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Building not found"));
+        return;
     }
-
-    oss << "2. BUILDINGS\n";
-    for (const auto& b : buildingManager_->getAllBuildings()) {
-        oss << "ID: " << b->getId() << " | " << b->getType() << " | Progress: ";
-        if (b->getBuildProgress() < 100) oss << b->getBuildProgress() << "%\n";
-        else oss << "COMPLETED\n";
+    if (b->getBuildProgress() < 100) {
+        if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Building is not completed yet"));
+        return;
     }
-
-    oss << "3. RESOURCES\n";
-    oss << "Wood: " << base_->getResources().getWood()
-        << " | Metal: " << base_->getResources().getMetal()
-        << " | Energy: " << base_->getResources().getEnergy() << "\n";
-
-    oss << "4. RESEARCH\n";
-    if (researchManager_.getCurrentResearch() != "None") { 
-        oss << researchManager_.getCurrentResearch() << ": " << researchManager_.getProgress() << "%\n";
-    }
-    else {
-        oss << "None\n";
-    }
-
-    oss << "Completed: ";
-    for (const auto& t : researchManager_.getCompletedTechs()) {
-        oss << t << ", ";
-    }
-    oss << "\n";
-
-    oss << "5. NEUTRAL OBJECTS\n";
-    bool anyObjects = false;
-    for (int y = 0; y < objects_.size(); ++y) {
-        for (int x = 0; x < objects_[y].size(); ++x) {
-            if (objects_[y][x]) {
-                auto obj = objects_[y][x];
-                oss << obj->getSymbol() << " at (" << x << "," << y << ")";
-                if (obj->isUsed()) {
-                    oss << " [USED]\n";
-                }
-                else {
-                    oss << " [Charges: " << obj->getCharges() << "]\n";
-                }
-                anyObjects = true;
-            }
+    const int dx[8] = { 0, 1, 0, -1, 1, 1, -1, -1 };
+    const int dy[8] = { -1, 0, 1, 0, -1, 1, 1, -1 };
+    for (int i = 0; i < 8; ++i) {
+        int nx = b->getX() + dx[i];
+        int ny = b->getY() + dy[i];
+        if (!isCellBlocked(nx, ny, terrainMap_, buildingManager_, unitManager_, getObjectAt(nx, ny), false) &&
+            terrainMap_->getTerrainAt(nx, ny)->isPassable(type)) {
+            buildingManager_->produceUnit(buildingId, type);
+            createUnit(type, nx, ny);
+            return;
         }
     }
-    if (!anyObjects) oss << "None\n";
-
-    std::cout << oss.str();
+    if (logger_) logger_->log(LogEvent("ERROR", "BASE", "No free space around building to spawn unit"));
 }
 
 void GameMediator::research(const std::string& techId) {
     researchManager_.startResearch(techId);
 }
 
-
 void GameMediator::endTurn() {
     timeManager_.nextTurn();
     buildingManager_->updateAll();
     researchManager_.update();
-
     auto unitsCopy = unitManager_->getAllUnits();
     for (auto& unit : unitsCopy) {
         unit->updateStatus();
@@ -383,56 +390,93 @@ void GameMediator::endTurn() {
             base_->removeUnit(unit->getId());
         }
     }
-
     if (logger_) {
         logger_->log(LogEvent("INFO", "GAME", "Turn " + std::to_string(timeManager_.getTurn()) + " started. Time: " + timeManager_.getTimeString()));
     }
 }
 
-void GameMediator::clearObjects() {
-    for (auto& row : objects_) {
-        for (auto& obj : row) {
-            obj.reset();
-        }
-    }
+void GameMediator::notifyUnitCreated(int unitId) {
+    if (logger_) logger_->log(LogEvent("INFO", "MEDIATOR", "Unit created: " + std::to_string(unitId)));
 }
 
-void GameMediator::notifyUnitCreated(int unitId) {
+void GameMediator::notifyCombatResolved(int attackerId, int targetId, int damage) {
     if (logger_) {
-        auto unit = unitManager_->getUnitById(unitId);
-        if (unit) {
-            logger_->log(LogEvent("INFO", "BASE", "Created unit " + unit->getType() + " (ID=" + std::to_string(unitId) + ") at (" + std::to_string(unit->getPosition().x) + "," + std::to_string(unit->getPosition().y) + ")"));
-        }
-        else {
-            logger_->log(LogEvent("INFO", "BASE", "Created unit ID=" + std::to_string(unitId)));
-        }
+        logger_->log(LogEvent("INFO", "MEDIATOR", "Combat: " + std::to_string(attackerId) + " -> " + std::to_string(targetId) + " (" + std::to_string(damage) + " dmg)"));
     }
 }
 
 void GameMediator::notifyResourceCollected(int unitId, int amount) {
-    if (logger_) logger_->log(LogEvent("INFO", "UNIT", "Unit " + std::to_string(unitId) + " collected " + std::to_string(amount) + " resources"));
-}
-
-void GameMediator::notifyCombatResolved(int attackerId, int targetId, int damage) {
-    if (logger_) logger_->log(LogEvent("INFO", "COMBAT", "Unit " + std::to_string(attackerId) + " attacked Unit " + std::to_string(targetId) + " for " + std::to_string(damage) + " damage"));
-}
-
-void GameMediator::notifyBuildingCompleted(int buildingId) {
-    std::cout << "[Mediator] Building " << buildingId << " is completed.\n";
-}
-
-void GameMediator::notifyResearchCompleted(const std::string& tech) {
-    std::cout << "[Mediator] Research " << tech << " completed.\n";
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "MEDIATOR", "Resources updated by " + std::to_string(amount)));
+    }
 }
 
 void GameMediator::saveGame(const std::string& filename) {
-    if (auto f = facade_.lock()) {
-        f->saveGame(filename);
+    if (auto facade = facade_.lock()) {
+        try {
+            GameSaver::save(*facade, filename);
+            if (logger_) {
+                logger_->log(LogEvent("INFO", "SAVE", "Game saved to " + filename));
+            }
+        }
+        catch (const std::exception& e) {
+            if (logger_) {
+                logger_->log(LogEvent("ERROR", "SAVE", std::string("Save failed: ") + e.what()));
+            }
+        }
     }
 }
 
 void GameMediator::loadGame(const std::string& filename) {
-    if (auto f = facade_.lock()) {
-        f->loadGame(filename);
+    if (auto facade = facade_.lock()) {
+        try {
+            GameMemento memento = GameLoader::load(filename);
+            facade->restore(memento);
+            if (logger_) {
+                logger_->log(LogEvent("INFO", "SAVE", "Game loaded from " + filename));
+            }
+        }
+        catch (const std::exception& e) {
+            if (logger_) {
+                logger_->log(LogEvent("ERROR", "SAVE", std::string("Load failed: ") + e.what()));
+            }
+        }
     }
+}
+
+void GameMediator::getStats() const {
+    std::cout << "\n=== GAME STATS ===\n";
+    if (base_) {
+        std::cout << "Base HP: " << base_->getHealth()
+            << " | Defense: " << base_->getDefenseLevel()
+            << " | Units: " << base_->getUnitCount() << "/" << base_->getMaxUnits() << "\n";
+        std::cout << "Resources -> Wood: " << base_->getResources().getWood()
+            << ", Metal: " << base_->getResources().getMetal()
+            << ", Energy: " << base_->getResources().getEnergy() << "\n";
+    }
+    if (unitManager_) {
+        std::cout << "\n--- Units (" << unitManager_->getAllUnits().size() << ") ---\n";
+        for (const auto& u : unitManager_->getAllUnits()) {
+            std::cout << "ID " << u->getId() << " [" << u->getType() << "] "
+                << "HP: " << u->getHealth() << "/" << u->getMaxHealth()
+                << " | Pos: (" << u->getPosition().x << "," << u->getPosition().y << ")"
+                << " | Moved: " << (u->hasMoved() ? "Yes" : "No") << "\n";
+        }
+    }
+    if (buildingManager_) {
+        std::cout << "\n--- Buildings (" << buildingManager_->getAllBuildings().size() << ") ---\n";
+        for (const auto& b : buildingManager_->getAllBuildings()) {
+            std::cout << "ID " << b->getId() << " [" << b->getType() << "] "
+                << "HP: " << b->getHealth()
+                << " | Progress: " << b->getBuildProgress() << "%"
+                << " | Pos: (" << b->getX() << "," << b->getY() << ")\n";
+        }
+    }
+    std::cout << "\n--- Research & Time ---\n";
+    std::cout << "Turn: " << timeManager_.getTurn()
+        << " | Day: " << timeManager_.getDay()
+        << " (" << timeManager_.getTimeString() << ")\n";
+    std::cout << "Current Research: " << researchManager_.getCurrentResearch()
+        << " (" << researchManager_.getProgress() << "%)\n";
+    std::cout << "==================\n\n";
 }
