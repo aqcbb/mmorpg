@@ -267,8 +267,8 @@ void GameFacade::renderMap() const {
         }
     }
 
-    std::cout << "[Day " << timeMgr.getDay()
-        << ", " << textColor << timeMgr.getTimeString() << Color::RESET << "]";
+    std::cout << Color::YELLOW << "Day " << timeMgr.getDay()
+        << ", " << textColor << timeMgr.getTimeString();
 
     if (base) {
         int hp = base->getHealth();
@@ -276,18 +276,18 @@ void GameFacade::renderMap() const {
         if (hp <= 250) baseColor = Color::RED;
         else if (hp <= 500) baseColor = Color::YELLOW;
 
-        std::cout << "    Base [" << baseColor << "HP: " << hp << Color::RESET
+        std::cout << Color::YELLOW << "    Base (" << baseColor << "HP: " << hp << Color::RESET
             << Color::LIGHT_YELLOW << " | Wood: " << base->getResources().getWood() << Color::RESET
             << Color::GRAY << " | Metal: " << base->getResources().getMetal() << Color::RESET
-            << Color::LIGHT_CYAN << " | Energy: " << base->getResources().getEnergy() << Color::RESET << "]";
+            << Color::LIGHT_CYAN << " | Energy: " << base->getResources().getEnergy() << Color::YELLOW << ")";
     }
 
-    std::cout << "   [Turn " << timeMgr.getTurn() << "]\n";
+    std::cout << Color::YELLOW << "    Turn " << Color::RESET << "(" << timeMgr.getTurn() << ")\n";
 
     std::string resName = mediator_->getResearchManager().getCurrentResearch();
     if (resName != "None") {
-        std::cout << "(!) Research in progress: " << resName << " "
-            << mediator_->getResearchManager().getProgress() << "%";
+        std::cout << Color::YELLOW << "(!) Research in progress: " << Color::LIGHT_YELLOW << resName << " "
+            << mediator_->getResearchManager().getProgress() << "%" << Color::RESET << '\n';
     }
     std::cout << '\n';
 
@@ -295,7 +295,7 @@ void GameFacade::renderMap() const {
         for (int x = 0; x < width; ++x) {
 
             if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
-                std::cout << Color::WHITE << 'X' << Color::RESET;
+                std::cout << Color::YELLOW << 'X' << Color::RESET;
                 continue;
             }
 
