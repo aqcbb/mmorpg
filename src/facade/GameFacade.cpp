@@ -417,21 +417,13 @@ void GameFacade::restore(const GameMemento& memento) {
         }
     }
 
-    int maxUnitId = 0;
-    for (const auto& ud : memento.getUnits()) {
-        auto unit = base->createUnitWithId(ud.id, static_cast<UnitType>(ud.type), ud.x, ud.y);
-        if (unit) {
-            maxUnitId = (std::max)(maxUnitId, ud.id);
-            unit->setHealth(ud.health, ud.maxHealth);
-            unit->setAttack(ud.attack);
-            unit->setArmor(ud.armor);
-            unit->setMoved(ud.actionPoints <= 0);
-            unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
-            unit->setOrder(ud.currentOrder);
-            mediator_->getUnitManager()->addUnit(unit);
+    for (const auto& od : memento.getObjects()) {
+        mediator_->spawnObject(od.type, od.x, od.y);
+        if (auto obj = mediator_->getObjectAt(od.x, od.y)) {
+            obj->setUsed(od.isUsed);
+            obj->setCharges(od.charges);
         }
     }
-    base->syncNextIds(maxUnitId, maxBldId);
 
     auto terrain = mediator_->getTerrainMap();
     const auto& mapData = memento.getMap();
@@ -447,13 +439,21 @@ void GameFacade::restore(const GameMemento& memento) {
         }
     }
 
-    for (const auto& od : memento.getObjects()) {
-        mediator_->spawnObject(od.type, od.x, od.y);
-        if (auto obj = mediator_->getObjectAt(od.x, od.y)) {
-            obj->setUsed(od.isUsed);
-            obj->setCharges(od.charges);
+    int maxUnitId = 0;
+    for (const auto& ud : memento.getUnits()) {
+        auto unit = base->createUnitWithId(ud.id, static_cast<UnitType>(ud.type), ud.x, ud.y);
+        if (unit) {
+            maxUnitId = (std::max)(maxUnitId, ud.id);
+            unit->setHealth(ud.health, ud.maxHealth);
+            unit->setAttack(ud.attack);
+            unit->setArmor(ud.armor);
+            unit->setMoved(ud.actionPoints <= 0);
+            unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
+            unit->setOrder(ud.currentOrder);
+            mediator_->getUnitManager()->addUnit(unit);
         }
     }
+    base->syncNextIds(maxUnitId, maxBldId);
 
     const GameProgressData& progress = memento.getProgress();
     mediator_->getResearchManager().restoreState(
