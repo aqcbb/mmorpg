@@ -15,7 +15,9 @@
 #include "save/GameSaver.h"
 #include "save/GameLoader.h"
 #include "save/GameMemento.h"
+#include "core/Colors.h"
 #include <iostream>
+#include <iomanip>
 #include <sstream>
 #include <cmath>
 #include <algorithm>
@@ -516,47 +518,99 @@ void GameMediator::loadGame(const std::string& filename) {
 }
 
 void GameMediator::getStats() const {
-    std::cout << "\n=== GAME STATS ===\n";
+    std::cout << "\n" << Color::YELLOW << "====================================================================\n"
+        << "                         GAME STATISTICS                            \n"
+        << "====================================================================" << Color::RESET << "\n";
+
+    std::cout << "\n" << Color::YELLOW << "[1] BASE & WORLD STATUS" << Color::RESET << "\n";
+    std::cout << "  " << Color::WHITE << "Time & Turn: " << Color::RESET
+        << "Day " << timeManager_.getDay() << " (" << timeManager_.getTimeString() << ")"
+        << " | Turn " << timeManager_.getTurn() << "\n";
+
     if (base_) {
-        std::cout << "Base HP: " << base_->getHealth()
-            << " | Defense: " << base_->getDefenseLevel()
-            << " | Units: " << base_->getUnitCount() << "/" << base_->getMaxUnits() << "\n";
-        std::cout << "Resources -> Wood: " << base_->getResources().getWood()
-            << ", Metal: " << base_->getResources().getMetal()
-            << ", Energy: " << base_->getResources().getEnergy() << "\n";
+        int hp = base_->getHealth();
+        std::string hpColor = (hp <= 250) ? Color::RED : ((hp <= 500) ? Color::YELLOW : Color::LIGHT_GREEN);
+        std::cout << "  " << Color::WHITE << "Base Core:   " << Color::RESET
+            << "HP: " << hpColor << hp << Color::RESET
+            << " | Defense: " << Color::CYAN << base_->getDefenseLevel() << Color::RESET
+            << " | Units: " << Color::LIGHT_GREEN << base_->getUnitCount() << "/" << base_->getMaxUnits() << Color::RESET << "\n";
+
+        std::cout << "  " << Color::WHITE << "Resources:   " << Color::RESET
+            << Color::LIGHT_YELLOW << "Wood: " << base_->getResources().getWood() << Color::RESET << " | "
+            << Color::GRAY << "Metal: " << base_->getResources().getMetal() << Color::RESET << " | "
+            << Color::LIGHT_CYAN << "Energy: " << base_->getResources().getEnergy() << Color::RESET << "\n";
     }
-    if (unitManager_) {
-        std::cout << "\n--- Units (" << unitManager_->getAllUnits().size() << ") ---\n";
+
+    std::cout << "\n" << Color::YELLOW << "[2] UNITS (" << (unitManager_ ? unitManager_->getAllUnits().size() : 0) << ")" << Color::RESET << "\n";
+    if (!unitManager_ || unitManager_->getAllUnits().empty()) {
+        std::cout << "  " << Color::GRAY << "No active units." << Color::RESET << "\n";
+    }
+    else {
         for (const auto& u : unitManager_->getAllUnits()) {
-            std::cout << "ID " << u->getId() << " [" << u->getType() << "] "
-                << "HP: " << u->getHealth() << "/" << u->getMaxHealth()
-                << " | Pos: (" << u->getPosition().x << "," << u->getPosition().y << ")"
-                << " | Moved: " << (u->hasMoved() ? "Yes" : "No") << "\n";
-        }
-    }
-    if (buildingManager_) {
-        std::cout << "\n--- Buildings (" << buildingManager_->getAllBuildings().size() << ") ---\n";
-        for (const auto& b : buildingManager_->getAllBuildings()) {
-            std::cout << "ID " << b->getId() << " [" << b->getType() << "] "
-                << "HP: " << b->getHealth()
-                << " | Progress: " << b->getBuildProgress() << "%"
-                << " | Pos: (" << b->getX() << "," << b->getY() << ")\n";
+            std::string statusStr = "Ready";
+            std::string statusColor = Color::LIGHT_GREEN;
+            if (u->isStunned()) {
+                statusStr = "STUNNED";
+                statusColor = Color::RED;
+            }
+            else if (u->hasMoved() && u->hasActed()) {
+                statusStr = "Done";
+                statusColor = Color::GRAY;
+            }
+            else if (u->hasMoved() || u->hasActed()) {
+                statusStr = "Partial";
+                statusColor = Color::YELLOW;
+            }
+
+            std::string hpStr = std::to_string(u->getHealth()) + "/" + std::to_string(u->getMaxHealth());
+            std::string posStr = "(" + std::to_string(u->getPosition().x) + "," + std::to_string(u->getPosition().y) + ")";
+
+            std::cout << "  " << Color::CYAN << "ID " << std::left << std::setw(3) << u->getId() << Color::RESET
+                << std::left << std::setw(12) << u->getType()
+                << " | HP: " << Color::LIGHT_GREEN << std::left << std::setw(8) << hpStr << Color::RESET
+                << " | ATK: " << std::left << std::setw(3) << u->getDamageValue()
+                << " DEF: " << std::left << std::setw(3) << u->getArmorValue()
+                << " | Pos: " << std::left << std::setw(8) << posStr
+                << " | " << statusColor << statusStr << Color::RESET << "\n";
         }
     }
 
-    std::cout << "\n--- Technologies ---\n";
+    std::cout << "\n" << Color::YELLOW << "[3] BUILDINGS (" << (buildingManager_ ? buildingManager_->getAllBuildings().size() : 0) << ")" << Color::RESET << "\n";
+    if (!buildingManager_ || buildingManager_->getAllBuildings().empty()) {
+        std::cout << "  " << Color::GRAY << "No buildings constructed." << Color::RESET << "\n";
+    }
+    else {
+        for (const auto& b : buildingManager_->getAllBuildings()) {
+            int prog = b->getBuildProgress();
+            std::string progColor = (prog >= 100) ? Color::LIGHT_GREEN : Color::YELLOW;
+            std::string posStr = "(" + std::to_string(b->getX()) + "," + std::to_string(b->getY()) + ")";
+
+            std::cout << "  " << Color::MAGENTA << "ID " << std::left << std::setw(3) << b->getId() << Color::RESET
+                << std::left << std::setw(12) << b->getType()
+                << " | HP: " << std::left << std::setw(5) << b->getHealth()
+                << " | Build: " << progColor << std::left << std::setw(4) << (std::to_string(prog) + "%") << Color::RESET
+                << " | Pos: " << posStr << "\n";
+        }
+    }
+
+    std::cout << "\n" << Color::YELLOW << "[4] TECHNOLOGIES" << Color::RESET << "\n";
     for (const auto& [name, desc] : ResearchManager::getAvailableTechs()) {
         std::string status = "[AVAILABLE]";
-        if (researchManager_.hasTech(name)) status = "[DONE]";
+        std::string col = Color::GRAY;
+
+        if (researchManager_.hasTech(name)) {
+            status = "[COMPLETED]";
+            col = Color::LIGHT_GREEN;
+        }
         else if (researchManager_.getCurrentResearch() == name) {
             status = "[" + std::to_string(researchManager_.getProgress()) + "%]";
+            col = Color::YELLOW;
         }
-        std::cout << status << " " << name << ": " << desc << "\n";
+
+        std::cout << "  " << col << std::left << std::setw(13) << status << Color::RESET
+            << Color::LIGHT_YELLOW << std::left << std::setw(10) << name << Color::RESET
+            << " - " << desc << "\n";
     }
 
-    std::cout << "\n--- Time ---\n";
-    std::cout << "Turn: " << timeManager_.getTurn()
-        << " | Day: " << timeManager_.getDay()
-        << " (" << timeManager_.getTimeString() << ")\n";
-    std::cout << "==================\n\n";
+    std::cout << Color::YELLOW << "====================================================================" << Color::RESET << "\n\n";
 }

@@ -279,7 +279,7 @@ void GameFacade::renderMap() const {
         std::cout << "    Base [" << baseColor << "HP: " << hp << Color::RESET
             << Color::LIGHT_YELLOW << " | Wood: " << base->getResources().getWood() << Color::RESET
             << Color::GRAY << " | Metal: " << base->getResources().getMetal() << Color::RESET
-            << Color::CYAN << " | Energy: " << base->getResources().getEnergy() << Color::RESET << "]";
+            << Color::LIGHT_CYAN << " | Energy: " << base->getResources().getEnergy() << Color::RESET << "]";
     }
 
     std::cout << "   [Turn " << timeMgr.getTurn() << "]\n";
