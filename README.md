@@ -1,7 +1,7 @@
 # MMORPG
 
-[![Version](https://img.shields.io/badge/version-5.0.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
-[![C++](https://img.shields.io/badge/C%2B%2B-14-blue.svg)]()
+[![Version](https://img.shields.io/badge/version-5.1.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
+[![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)]()
 
 Лабораторная работа по ООП
 
