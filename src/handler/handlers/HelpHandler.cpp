@@ -1,9 +1,15 @@
 #include "handler/handlers/HelpHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
-#include <iostream>
+#include <sstream>
 
 bool HelpHandler::handle(const std::string& cmd) {
-    if (cmd != "help") return next_ ? next_->handle(cmd) : false;
+    std::istringstream iss(cmd);
+    std::string action;
+    iss >> action;
+    if (action != "help" || HandlerUtils::hasExtraTokens(iss)) {
+        return next_ ? next_->handle(cmd) : false;
+    }
 
     if (auto facade = facade_.lock()) {
         facade->showHelp();

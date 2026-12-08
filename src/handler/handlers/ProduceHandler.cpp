@@ -1,24 +1,26 @@
 #include "handler/handlers/ProduceHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
-#include "units/UnitType.h"
 #include <sstream>
 #include <iostream>
 
 bool ProduceHandler::handle(const std::string& cmd) {
-    if (cmd.substr(0, 7) != "produce") return next_ ? next_->handle(cmd) : false;
-
     std::istringstream iss(cmd);
-    std::string p, typeStr, in, idStr;
-    iss >> p >> typeStr >> in >> idStr;
+    std::string action;
+    iss >> action;
+    if (action != "produce") return next_ ? next_->handle(cmd) : false;
 
-    int buildingId = std::stoi(idStr);
+    std::string typeStr, in, idStr;
+    int buildingId = 0;
+
+    if (!(iss >> typeStr >> in >> idStr) || in != "in" ||
+        !HandlerUtils::parseInt(idStr, buildingId) || HandlerUtils::hasExtraTokens(iss)) {
+        std::cout << "[ProduceHandler] Usage: produce <type> in <buildingId>\n";
+        return true;
+    }
+
     UnitType type;
-    if (typeStr == "infantry") type = UnitType::Infantry;
-    else if (typeStr == "scout") type = UnitType::Scout;
-    else if (typeStr == "tank") type = UnitType::Tank;
-    else if (typeStr == "worker") type = UnitType::Worker;
-    else if (typeStr == "medic") type = UnitType::Medic;
-    else {
+    if (!HandlerUtils::parseUnitType(typeStr, type)) {
         std::cout << "[ProduceHandler] Unknown unit type: " << typeStr << "\n";
         return true;
     }

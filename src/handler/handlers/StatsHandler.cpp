@@ -1,9 +1,15 @@
 #include "handler/handlers/StatsHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
-#include <iostream>
+#include <sstream>
 
 bool StatsHandler::handle(const std::string& cmd) {
-    if (cmd.substr(0, 5) != "stats") return next_ ? next_->handle(cmd) : false;
+    std::istringstream iss(cmd);
+    std::string action;
+    iss >> action;
+    if (action != "stats" || HandlerUtils::hasExtraTokens(iss)) {
+        return next_ ? next_->handle(cmd) : false;
+    }
 
     if (auto facade = facade_.lock()) {
         facade->getStats();

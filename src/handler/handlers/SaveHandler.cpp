@@ -1,17 +1,18 @@
 #include "handler/handlers/SaveHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
 #include "command/commands/SaveCommand.h"
 #include <sstream>
 #include <iostream>
 
 bool SaveHandler::handle(const std::string& cmd) {
-    if (cmd.substr(0, 4) != "save") return next_ ? next_->handle(cmd) : false;
-
     std::istringstream iss(cmd);
-    std::string s, filename;
-    iss >> s >> filename;
+    std::string action;
+    iss >> action;
+    if (action != "save") return next_ ? next_->handle(cmd) : false;
 
-    if (filename.empty()) {
+    std::string filename;
+    if (!(iss >> filename) || HandlerUtils::hasExtraTokens(iss)) {
         std::cout << "[SaveHandler] Usage: save <filename>\n";
         return true;
     }

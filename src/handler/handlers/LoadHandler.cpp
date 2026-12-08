@@ -1,18 +1,19 @@
 #include "handler/handlers/LoadHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
 #include "command/commands/LoadCommand.h"
 #include <sstream>
 #include <iostream>
 
 bool LoadHandler::handle(const std::string& cmd) {
-    if (cmd.substr(0, 4) != "load") return next_ ? next_->handle(cmd) : false;
-
     std::istringstream iss(cmd);
-    std::string s, filename;
-    iss >> s >> filename;
+    std::string action;
+    iss >> action;
+    if (action != "load") return next_ ? next_->handle(cmd) : false;
 
-    if (filename.empty()) {
-        std::cout << "[LoadHandler] Usage: save <filename>\n";
+    std::string filename;
+    if (!(iss >> filename) || HandlerUtils::hasExtraTokens(iss)) {
+        std::cout << "[LoadHandler] Usage: load <filename>\n";
         return true;
     }
 

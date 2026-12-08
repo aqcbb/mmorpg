@@ -1,9 +1,13 @@
 #include "handler/handlers/MapHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
-#include <iostream>
+#include <sstream>
 
 bool MapHandler::handle(const std::string& cmd) {
-    if (cmd.substr(0, 3) != "map") {
+    std::istringstream iss(cmd);
+    std::string action;
+    iss >> action;
+    if (action != "map" || HandlerUtils::hasExtraTokens(iss)) {
         return next_ ? next_->handle(cmd) : false;
     }
 

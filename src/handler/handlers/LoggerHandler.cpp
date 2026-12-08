@@ -1,4 +1,5 @@
 #include "handler/handlers/LoggerHandler.h"
+#include "handler/HandlerUtils.h"
 #include "facade/GameFacade.h"
 #include "logging/LoggingProxy.h"
 #include <sstream>
@@ -11,7 +12,10 @@ bool LoggerHandler::handle(const std::string& cmd) {
 
     if (command == "set_logger") {
         std::string type, filename;
-        iss >> type >> filename;
+        if (!(iss >> type) || HandlerUtils::hasExtraTokens(iss)) {
+            std::cout << "[LoggerHandler] Usage: set_logger <console|file|null> [filename]\n";
+            return true;
+        }
 
         if (auto facade = facade_.lock()) {
             auto logger = facade->getLogger();
@@ -28,7 +32,10 @@ bool LoggerHandler::handle(const std::string& cmd) {
 
     if (command == "set_format") {
         std::string type;
-        iss >> type;
+        if (!(iss >> type) || HandlerUtils::hasExtraTokens(iss)) {
+            std::cout << "[LoggerHandler] Usage: set_format <text|json|csv>\n";
+            return true;
+        }
 
         if (auto facade = facade_.lock()) {
             auto logger = facade->getLogger();
@@ -40,4 +47,3 @@ bool LoggerHandler::handle(const std::string& cmd) {
 
     return next_ ? next_->handle(cmd) : false;
 }
-
