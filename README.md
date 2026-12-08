@@ -5,18 +5,18 @@
 
 Лабораторная работа по ООП
 
-**Язык:** C++14. **Сборка:** Visual Studio 2022
+**Язык:** C++17. **Сборка:** Visual Studio 2022
 
 ## Архитектура и UML
 
-Проект эволюционировал от простой игры к полноценной системе с паттернами:
-1. **Фасад (Facade)** — `GameFacade` предоставляет единый интерфейс.
-2. **Посредник (Mediator)** — `GameMediator` координирует `Base`, `UnitManager`, `BuildingManager` и `CombatSystem`.
-3. **Команда (Command)** — Действия оформлены как классы (`CreateUnitCommand`, `SaveCommand` и т.д.).
-4. **Цепочка обязанностей** — Обработка ввода идет по цепочке хендлеров.
-5. **Адаптер и Прокси** — `ILogFormatter` (JSON, CSV, Text) и `LoggingProxy` для гибкого логирования.
-6. **Снимок (Memento)** — Сохранение и восстановление полного состояния игры.
-
+Проект представляет собой консольную тактическую стратегию с 24-bit TrueColor RGB графикой, построенную на базе паттернов проектирования:
+1. **Фасад (Facade)** — `GameFacade` предоставляет единый интерфейс для управления игрой, рендерингом и сохранениями.
+2. **Посредник (Mediator)** — `GameMediator` координирует `Base`, `UnitManager`, `BuildingManager`, `ResearchManager`, `CombatSystem` и `TimeManager`.
+3. **Команда (Command)** — Действия оформлены как классы (`CreateUnitCommand`, `MoveUnitCommand`, `SaveCommand` и др.) с поддержкой отмены (`undo`) через `CommandHistory`.
+4. **Цепочка обязанностей (Chain of Responsibility)** — Обработка и строгая валидация пользовательского ввода идут по цепочке хендлеров (`*Handler`).
+5. **Адаптер и Прокси (Adapter & Proxy)** — `ILogFormatter` (`JSON`, `CSV`, `Text`) и `LoggingProxy` для гибкого логирования, а также `TerrainProxy` для контроля доступа к карте.
+6. **Наблюдатель, Стратегия, Фабрика и Прототип** — подписка на события юнитов (`IObserver`), поведение нейтральных объектов (`IInteractionStrategy`), создание юнитов (`UnitFactory` + Flyweight `UnitTypeInfo` + `clone()`).
+7. **Снимок (Memento)** — Сохранение и восстановление полного состояния игры с проверкой целостности.
 ### UML-диаграмма (Сериализация)
 
 ```mermaid
@@ -43,10 +43,11 @@ classDiagram
         +load(string) GameMemento
     }
     class FileValidator {
+        +calculateChecksum(string) uint32_t
+        +validateChecksum(string, uint32_t) bool
+        +validateJsonStructure(string) bool
+        +validateAndExtractBody(string, string, string) bool
         +validate(string) bool
-        +validateSignature()
-        +validateVersion()
-        +validateChecksum()
     }
 
     GameFacade ..> GameMemento : creates
@@ -57,11 +58,12 @@ classDiagram
 
 ## Предметная область
 
-* **Base** — управляет юнитами, ресурсами и зданиями.
-* **Unit** — юниты (`Infantry`, `Scout`, `Tank`, `Worker`, `Medic`, `Archer`, `Mage`), имеют статусы (яд, оглушение) и очки действий.
-* **Building** — здания (`Barracks`, `PowerPlant`, `Laboratory`, `Warehouse`, `Hospital`), строятся по ходам.
-* **Terrain** — ландшафт (`Plains`, `Forest`, `Swamp`, `Mountains`), влияет на проходимость.
-* **NeutralObject** — объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), имеют заряды (charges) и эффекты.
+* **Base** — управляет юнитами, ресурсами (`Wood`, `Metal`, `Energy`), зданиями и лимитом армии.
+* **Unit** — 8 классов юнитов (`Infantry`, `Archer`, `Mage`, `FlyingUnit`, `Scout`, `Tank`, `Worker`, `Medic`) со статусами (яд, оглушение), очками движения/действий и поддержкой `undo`.
+* **Building** — 5 типов зданий (`Barracks`, `Laboratory`, `PowerPlant`, `Warehouse`, `Hospital`) со строительством по ходам, специализацией найма и пассивными эффектами (генерация ресурсов, лечение ближайших юнитов).
+* **Research** — система технологий (`armor`, `attack`, `health`, `capacity`), требующая наличия построенной `Laboratory`.
+* **Terrain & Time** — ландшафт (`Plains`, `Forest`, `Swamp`, `Mountains`) с бонусами укрытия в бою и смена времени суток (`Morning`, `Afternoon`, `Evening`, `Night`) с динамическим RGB-освещением и ночными модификаторами.
+* **NeutralObject** — интерактивные объекты окружения (`TreasureChest`, `Trap`, `Altar`, `EnergySource`) с зарядами и стратегиями эффектов.
 
 ## Демонстрационные сценарии
 
@@ -86,10 +88,10 @@ classDiagram
 **RAII (Resource Acquisition Is Initialization):**
 * `FileLogger` и `GameSaver`/`GameLoader` используют `std::ofstream`/`std::ifstream`. Файлы автоматически закрываются при выходе из области видимости.
 
-**Валидация:**
-* Сигнатура: `GAME_SAVE_V1`.
-* Версия: `1`.
-* Контрольная сумма: **CRC32** (вычисляется от JSON-тела файла).
+**Валидация и строгий парсинг:**
+* Сигнатура: `GAME_SAVE_V1`, версия: `1`.
+* Контрольная сумма: сквозной расчёт и сверка **CRC32** от JSON-тела файла за один проход чтения (хеш также хранится внутри `GameMemento`).
+* Проверка синтаксической структуры JSON и разбор через рекурсивный парсер (`parseJsonStrict`).
 
 **Независимость состояния:**
-* `GameMemento` хранит копии данных (`UnitData`, `BaseData`), а не ссылки на живые объекты. Это гарантирует, что изменение состояния игры после сохранения не повлияет на снимок
+* `GameMemento` хранит глубокие копии данных (`UnitData`, `BaseData`, `MapData`, `NeutralObjectData`, `GameProgressData`), а при загрузке точно восстанавливает исходные ID юнитов, зданий и подписки наблюдателей.
