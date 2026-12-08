@@ -127,18 +127,18 @@ void GameFacade::processInput(const std::string& input) {
 
         renderMap();
         if (logger_ && logger_->isConsole()) {
-            std::cout << "\n(!) RECENT LOGS\n";
+            std::cout << Color::YELLOW << "\n(!) RECENT LOGS\n" << Color::RESET;
             for (const auto& log : logger_->getRecentLogs()) {
                 std::cout << log << "\n";
             }
         }
 
-        std::cout << "\n[COMMANDS]\n"
-            << "help  (show all available commands)\n"
+        std::cout << Color::YELLOW << "\n[COMMANDS]\n"
+            << Color::LIGHT_YELLOW << "help  (show all available commands)\n"
             << "stats (show game statistics)\n"
             << "save <filename> \n"
             << "load <filename>\n"
-            << "exit  (quit game)\n\n";
+            << "exit  (quit game)\n\n" << Color::RESET;
     }
 
     std::cout << "> ";
