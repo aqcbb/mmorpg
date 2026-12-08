@@ -1,10 +1,12 @@
 ﻿#include "mediator/GameMediator.h"
 #include "facade/GameFacade.h"
 #include "logging/LoggingProxy.h"
+#include "core/Colors.h"
 #include <iostream>
 #include <string>
 
 int main() {
+    Color::enableTrueColor();
     auto logger = std::make_shared<LoggingProxy>();
     auto mediator = std::make_shared<GameMediator>(logger);
     auto facade = std::make_shared<GameFacade>(mediator, logger);

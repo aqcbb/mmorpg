@@ -1,6 +1,9 @@
 #pragma once
 #include <string>
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
@@ -25,29 +28,23 @@ namespace Color {
     const std::string LIGHT_CYAN = "\033[96m";
     const std::string LIGHT_WHITE = "\033[97m";
 
-    enum Background {
-        BG_BLACK = 0,
-        BG_BLUE = 1,
-        BG_GREEN = 2,
-        BG_CYAN = 3,
-        BG_RED = 4,
-        BG_MAGENTA = 5,
-        BG_YELLOW = 6,
-        BG_WHITE = 7,
-        BG_GRAY = 8
-    };
-
-    inline void setBackground(int bgCode) {
+    inline void enableTrueColor() {
 #ifdef _WIN32
-        HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-        SetConsoleTextAttribute(hConsole, (bgCode << 4) | 7);
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (hOut != INVALID_HANDLE_VALUE) {
+            DWORD dwMode = 0;
+            if (GetConsoleMode(hOut, &dwMode)) {
+                SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+            }
+        }
 #endif
     }
 
-    inline void resetBackground() {
-#ifdef _WIN32
-        HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-        SetConsoleTextAttribute(hConsole, 7);
-#endif
+    inline std::string fg(int r, int g, int b) {
+        return "\033[38;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
+    }
+
+    inline std::string bg(int r, int g, int b) {
+        return "\033[48;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
     }
 }

@@ -247,28 +247,27 @@ void GameFacade::renderMap() const {
     int width = terrainMgr->getWidth();
     int height = terrainMgr->getHeight();
 
-    std::string textColor = Color::WHITE;
-    switch (timeMgr.getTime()) {
-        case TimeOfDay::Night: {
-            textColor = Color::BLUE;
-            break;
-        }
-        case TimeOfDay::Evening: {
-            textColor = Color::YELLOW;
-            break;
-        }
-        case TimeOfDay::Morning: {
-            textColor = Color::LIGHT_YELLOW;
-            break;
-        }
-        default: {
-            textColor = Color::WHITE;
-            break;
-        }
-    }
+    struct RGB { int r, g, b; };
 
-    std::cout << Color::YELLOW << "Day " << timeMgr.getDay()
-        << ", " << textColor << timeMgr.getTimeString();
+    TimeOfDay tod = timeMgr.getTime();
+
+    auto applyLighting = [tod](RGB c) -> RGB {
+        if (tod == TimeOfDay::Morning) {
+            return { static_cast<int>(c.r * 0.90), static_cast<int>(c.g * 0.95), (std::min)(255, static_cast<int>(c.b * 1.05)) };
+        }
+        else if (tod == TimeOfDay::Day) {
+            return { (std::min)(255, static_cast<int>(c.r * 1.10)), (std::min)(255, static_cast<int>(c.g * 1.08)), static_cast<int>(c.b * 0.95) };
+        }
+        else if (tod == TimeOfDay::Evening) {
+            return { (std::min)(255, static_cast<int>(c.r * 1.15 + 25)), static_cast<int>(c.g * 0.78), static_cast<int>(c.b * 0.65) };
+        }
+        else {
+            return { static_cast<int>(c.r * 0.30), static_cast<int>(c.g * 0.35), (std::min)(255, static_cast<int>(c.b * 0.55 + 25)) };
+        }
+    };
+
+    std::cout << Color::YELLOW << "Day " << timeMgr.getDay() << Color::LIGHT_YELLOW
+        << " (" << timeMgr.getTimeString() << ")" << Color::RESET;
 
     if (base) {
         int hp = base->getHealth();
@@ -276,13 +275,13 @@ void GameFacade::renderMap() const {
         if (hp <= 250) baseColor = Color::RED;
         else if (hp <= 500) baseColor = Color::YELLOW;
 
-        std::cout << Color::YELLOW << "    Base (" << baseColor << "HP: " << hp << Color::RESET
-            << Color::LIGHT_YELLOW << " | Wood: " << base->getResources().getWood() << Color::RESET
-            << Color::GRAY << " | Metal: " << base->getResources().getMetal() << Color::RESET
-            << Color::LIGHT_CYAN << " | Energy: " << base->getResources().getEnergy() << Color::YELLOW << ")";
+        std::cout << Color::YELLOW << "    Base " << Color::LIGHT_YELLOW << "(HP: " << hp
+            << " | Wood: " << base->getResources().getWood()
+            << " | Metal: " << base->getResources().getMetal()
+            << " | Energy: " << base->getResources().getEnergy() << ")" << Color::RESET;
     }
 
-    std::cout << Color::YELLOW << "    Turn " << Color::RESET << "(" << timeMgr.getTurn() << ")\n";
+    std::cout << Color::YELLOW << "    Turn " << Color::LIGHT_YELLOW << "(" << timeMgr.getTurn() << ")" << Color::RESET << "\n";
 
     std::string resName = mediator_->getResearchManager().getCurrentResearch();
     if (resName != "None") {
@@ -314,23 +313,37 @@ void GameFacade::renderMap() const {
                 continue;
             }
 
+            auto t = terrainMgr->getTerrainAt(x, y);
+            char sym = t->getSymbol();
+            
+            RGB rawBg = { 34, 95, 42 };
+            RGB rawFg = { 75, 165, 85 };
+
+            if (sym == '^') {
+                rawBg = { 26, 78, 34 };
+                rawFg = { 55, 190, 75 };
+            }
+            else if (sym == '~') {
+                rawBg = { 28, 88, 145 };
+                rawFg = { 90, 195, 245 };
+            }
+            else if (sym == 'M') {
+                rawBg = { 75, 80, 88 };
+                rawFg = { 185, 190, 200 };
+            }
+
+            RGB cellBg = applyLighting(rawBg);
+            RGB cellFg = applyLighting(rawFg);
+            std::string bgCode = Color::bg(cellBg.r, cellBg.g, cellBg.b);
+
             if (base && base->contains(x, y)) {
                 int hp = base->getHealth();
                 std::string baseColor = Color::GREEN;
                 if (hp <= 250) baseColor = Color::RED;
                 else if (hp <= 500) baseColor = Color::YELLOW;
-
-                Color::setBackground(Color::Background::BG_WHITE);
-                std::cout << baseColor << base->getSymbol() << Color::RESET;
-                Color::resetBackground();
+                std::cout << bgCode << baseColor << base->getSymbol() << Color::RESET;
                 continue;
             }
-
-            auto t = terrainMgr->getTerrainAt(x, y);
-            char sym = t->getSymbol();
-            Color::Background cellBg = Color::Background::BG_GREEN;
-            if (sym == '~') cellBg = Color::Background::BG_CYAN;
-            else if (sym == 'M') cellBg = Color::Background::BG_GRAY;
 
             std::shared_ptr<Unit> unitHere = nullptr;
             for (const auto& u : mediator_->getUnitManager()->getAllUnits()) {
@@ -342,7 +355,7 @@ void GameFacade::renderMap() const {
 
             if (unitHere) {
                 std::string type = unitHere->getType();
-                Color::setBackground(cellBg);
+                std::cout << bgCode;
                 std::string uCol = Color::WHITE;
 
                 if (unitHere->isStunned() || unitHere->isPoisoned()) {
@@ -352,7 +365,7 @@ void GameFacade::renderMap() const {
                     uCol = Color::GRAY;
                 }
                 else {
-                    Color::setBackground(cellBg);
+                    std::cout << bgCode;
                     if (type == "Infantry")        uCol = Color::BLUE;
                     else if (type == "Scout")      uCol = Color::YELLOW;
                     else if (type == "Tank")       uCol = Color::LIGHT_RED;
@@ -364,7 +377,6 @@ void GameFacade::renderMap() const {
                     else                           uCol = Color::WHITE;
                 }
                 std::cout << uCol << unitHere->getSymbol() << Color::RESET;
-                Color::resetBackground();
                 continue;
             }
 
@@ -385,31 +397,23 @@ void GameFacade::renderMap() const {
                 else if (type == "Warehouse")  bSym = 'W';
                 else if (type == "Hospital")   bSym = '+';
 
-                Color::setBackground(cellBg);
+                std::cout << bgCode;
                 if (bldHere->getBuildProgress() < 100) {
                     std::cout << Color::YELLOW << bSym << Color::RESET;
                 }
                 else {
                     std::cout << Color::WHITE << bSym << Color::RESET;
                 }
-                Color::resetBackground();
                 continue;
             }
 
             if (auto obj = mediator_->getObjectAt(x, y)) {
-                Color::setBackground(cellBg);
+                std::cout << bgCode;
                 std::cout << Color::YELLOW << obj->getSymbol() << Color::RESET;
-                Color::resetBackground();
                 continue;
             }
             
-            Color::setBackground(cellBg);
-            if (sym == '.')      std::cout << textColor << "." << Color::RESET;
-            else if (sym == '^') std::cout << textColor << "^" << Color::RESET;
-            else if (sym == '~') std::cout << textColor << "~" << Color::RESET;
-            else if (sym == 'M') std::cout << textColor << "M" << Color::RESET;
-            else                 std::cout << sym;
-            Color::resetBackground();
+            std::cout << bgCode << Color::fg(cellFg.r, cellFg.g, cellFg.b) << sym << Color::RESET;
         }
         std::cout << '\n';
     }
