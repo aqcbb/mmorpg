@@ -372,6 +372,27 @@ void GameMediator::produceUnit(int buildingId, UnitType type) {
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Building is not completed yet"));
         return;
     }
+
+    std::string bType = b->getType();
+    if (type == UnitType::Medic) {
+        if (bType != "Hospital" && bType != "Barracks") {
+            if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Medic can only be produced in Hospital or Barracks"));
+            return;
+        }
+    }
+    else if (type == UnitType::Worker) {
+        if (bType != "Warehouse" && bType != "Barracks") {
+            if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Worker can only be produced in Warehouse or Barracks"));
+            return;
+        }
+    }
+    else {
+        if (bType != "Barracks") {
+            if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Combat units can only be produced in Barracks"));
+            return;
+        }
+    }
+
     const int dx[8] = { 0, 1, 0, -1, 1, 1, -1, -1 };
     const int dy[8] = { -1, 0, 1, 0, -1, 1, 1, -1 };
     for (int i = 0; i < 8; ++i) {
