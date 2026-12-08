@@ -63,7 +63,7 @@ GameMediator::GameMediator(std::shared_ptr<ILogger> logger)
     buildingManager_ = std::make_shared<BuildingManager>(logger_);
     resourceSystem_ = std::make_shared<ResourceSystem>();
     combatSystem_ = std::make_shared<CombatSystem>(logger_);
-    terrainMap_ = std::make_shared<TerrainMap>(80, 20, logger_);
+    terrainMap_ = std::make_shared<TerrainMap>(81, 21, logger_);
     terrainMap_->generateRandomTerrain();
 }
 

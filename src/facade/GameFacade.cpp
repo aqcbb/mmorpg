@@ -294,8 +294,23 @@ void GameFacade::renderMap() const {
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
 
-            if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
-                std::cout << Color::YELLOW << 'X' << Color::RESET;
+            if (x == 0 || x == width - 1) {
+                if ((y % 5 == 0 && (x == 0 || x == width - 1))) {
+                    std::cout << Color::YELLOW << '+' << Color::RESET;
+                }
+                else {
+                    std::cout << Color::YELLOW << '|' << Color::RESET;
+                }
+                continue;
+            }
+
+            if (y == 0 || y == height - 1) {
+                if ((x % 5 == 0 && (y == 0 || y == height - 1))) {
+                    std::cout << Color::YELLOW << '+' << Color::RESET;
+                }
+                else {
+                    std::cout << Color::YELLOW << '-' << Color::RESET;
+                }
                 continue;
             }
 
@@ -328,15 +343,27 @@ void GameFacade::renderMap() const {
             if (unitHere) {
                 std::string type = unitHere->getType();
                 Color::setBackground(cellBg);
-                if (type == "Infantry")        std::cout << Color::BLUE << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Scout")      std::cout << Color::YELLOW << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Tank")       std::cout << Color::RED << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Worker")     std::cout << Color::CYAN << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Medic")      std::cout << Color::WHITE << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Archer")     std::cout << Color::LIGHT_GREEN << unitHere->getSymbol() << Color::RESET;
-                else if (type == "Mage")       std::cout << Color::MAGENTA << unitHere->getSymbol() << Color::RESET;
-                else if (type == "FlyingUnit") std::cout << Color::LIGHT_CYAN << unitHere->getSymbol() << Color::RESET;
-                else                           std::cout << Color::WHITE << unitHere->getSymbol() << Color::RESET;
+                std::string uCol = Color::WHITE;
+
+                if (unitHere->isStunned() || unitHere->isPoisoned()) {
+                    uCol = Color::RED;
+                }
+                else if (unitHere->hasMoved() && unitHere->hasActed()) {
+                    uCol = Color::GRAY;
+                }
+                else {
+                    Color::setBackground(cellBg);
+                    if (type == "Infantry")        uCol = Color::BLUE;
+                    else if (type == "Scout")      uCol = Color::YELLOW;
+                    else if (type == "Tank")       uCol = Color::LIGHT_RED;
+                    else if (type == "Worker")     uCol = Color::CYAN;
+                    else if (type == "Medic")      uCol = Color::WHITE;
+                    else if (type == "Archer")     uCol = Color::LIGHT_GREEN;
+                    else if (type == "Mage")       uCol = Color::MAGENTA;
+                    else if (type == "FlyingUnit") uCol = Color::LIGHT_CYAN;
+                    else                           uCol = Color::WHITE;
+                }
+                std::cout << uCol << unitHere->getSymbol() << Color::RESET;
                 Color::resetBackground();
                 continue;
             }
