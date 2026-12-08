@@ -1,142 +1,92 @@
 #include "save/GameLoader.h"
 #include "save/FileValidator.h"
 #include "save/Serialization.h"
-#include <fstream>
-#include <iostream>
-#include <sstream>
 #include <stdexcept>
 
+namespace {
+    std::vector<std::string> readStringArray(const JsonValue& obj, const std::string& key) {
+        std::vector<std::string> result;
+        if (obj.type != JsonValue::Type::Object) return result;
+        auto it = obj.objectVal.find(key);
+        if (it != obj.objectVal.end() && it->second.type == JsonValue::Type::Array) {
+            for (const auto& item : it->second.arrayVal) {
+                if (item.type == JsonValue::Type::String) result.push_back(item.strVal);
+            }
+        }
+        return result;
+    }
+} // namespace
+
 GameMemento GameLoader::load(const std::string& filename) {
-    if (!FileValidator::validate(filename)) {
+    std::string jsonBody;
+    std::string checksumHex;
+
+    if (!FileValidator::validateAndExtractBody(filename, jsonBody, checksumHex)) {
         throw std::runtime_error("Invalid or corrupted save file!");
     }
 
-    std::ifstream file(filename);
-    if (!file.is_open()) {
-        throw std::runtime_error("Cannot open file: " + filename);
-    }
-
-    std::string line;
-    std::getline(file, line);
-    std::getline(file, line);
-    std::getline(file, line);
-
-    std::string json((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    file.close();
+    JsonValue root = parseJsonStrict(jsonBody);
 
     std::vector<UnitData> units;
-    size_t unitsPos = json.find("\"units\":");
-    if (unitsPos != std::string::npos) {
-        size_t start = json.find('[', unitsPos);
-        size_t end = json.find(']', start);
-        std::string unitsStr = json.substr(start, end - start);
-
-        size_t pos = 0;
-        while ((pos = unitsStr.find('{', pos)) != std::string::npos) {
-            size_t objEnd = unitsStr.find('}', pos);
-            std::string obj = unitsStr.substr(pos, objEnd - pos);
-
-            units.push_back(deserializeUnit(obj));
-
-            pos = objEnd + 1;
-        }
+    const JsonValue& unitsArr = root.at("units");
+    if (unitsArr.type != JsonValue::Type::Array) throw std::runtime_error("'units' must be an array");
+    for (const auto& item : unitsArr.arrayVal) {
+        units.push_back(deserializeUnit(item));
     }
 
     BaseData base;
-    size_t basePos = json.find("\"base\":");
-    if (basePos != std::string::npos) {
-        size_t start = json.find('{', basePos);
-        size_t end = json.find('}', start);
-        std::string baseStr = json.substr(start, end - start);
+    const JsonValue& baseObj = root.at("base");
+    base.health = baseObj.asInt("health");
+    base.maxUnits = baseObj.asInt("maxUnits");
+    base.defenseLevel = baseObj.asInt("defenseLevel");
+    base.currentUnits = baseObj.asInt("currentUnits");
+    base.wood = baseObj.asInt("wood");
+    base.metal = baseObj.asInt("metal");
+    base.energy = baseObj.asInt("energy");
 
-        base.health = extractInt(baseStr, "health");
-        base.maxUnits = extractInt(baseStr, "maxUnits");
-        base.wood = extractInt(baseStr, "wood");
-        base.metal = extractInt(baseStr, "metal");
-        base.energy = extractInt(baseStr, "energy");
-    }
-
-    size_t bldPos = json.find("\"buildings\":");
-    if (bldPos != std::string::npos) {
-        size_t start = json.find('[', bldPos);
-        size_t end = json.find(']', start);
-        std::string bldStr = json.substr(start, end - start);
-
-        size_t pos = 0;
-        while ((pos = bldStr.find('{', pos)) != std::string::npos) {
-            size_t objEnd = bldStr.find('}', pos);
-            std::string obj = bldStr.substr(pos, objEnd - pos);
-
-            base.buildings.push_back(deserializeBuilding(obj));
-
-            pos = objEnd + 1;
-        }
+    const JsonValue& bldArr = baseObj.at("buildings");
+    if (bldArr.type != JsonValue::Type::Array) throw std::runtime_error("'buildings' must be an array");
+    for (const auto& item : bldArr.arrayVal) {
+        base.buildings.push_back(deserializeBuilding(item));
     }
 
     std::vector<NeutralObjectData> objects;
-    size_t objPos = json.find("\"objects\":");
-    if (objPos != std::string::npos) {
-        size_t start = json.find('[', objPos);
-        size_t end = json.find(']', start);
-        std::string objStr = json.substr(start, end - start);
+    const JsonValue& objArr = root.at("objects");
+    if (objArr.type != JsonValue::Type::Array) throw std::runtime_error("'objects' must be an array");
+    for (const auto& item : objArr.arrayVal) {
+        objects.push_back(deserializeObject(item));
+    }
 
-        size_t pos = 0;
-        while ((pos = objStr.find('{', pos)) != std::string::npos) {
-            size_t objEnd = objStr.find('}', pos);
-            std::string obj = objStr.substr(pos, objEnd - pos);
-
-            objects.push_back(deserializeObject(obj));
-
-            pos = objEnd + 1;
+    MapData mapData;
+    const JsonValue& mapObj = root.at("map");
+    mapData.width = mapObj.asInt("width");
+    mapData.height = mapObj.asInt("height");
+    const JsonValue& terrainArr = mapObj.at("terrainTypes");
+    if (terrainArr.type != JsonValue::Type::Array || static_cast<int>(terrainArr.arrayVal.size()) != mapData.height) {
+        throw std::runtime_error("Invalid terrainTypes height");
+    }
+    mapData.terrainTypes.resize(mapData.height);
+    for (int y = 0; y < mapData.height; ++y) {
+        const JsonValue& row = terrainArr.arrayVal[y];
+        if (row.type != JsonValue::Type::Array || static_cast<int>(row.arrayVal.size()) != mapData.width) {
+            throw std::runtime_error("Invalid terrainTypes width");
+        }
+        mapData.terrainTypes[y].resize(mapData.width);
+        for (int x = 0; x < mapData.width; ++x) {
+            mapData.terrainTypes[y][x] = row.arrayVal[x].numVal;
         }
     }
 
     GameProgressData progress;
-    size_t progPos = json.find("\"progress\":");
-    if (progPos != std::string::npos) {
-        size_t start = json.find('{', progPos);
-        size_t end = json.find('}', start);
-        std::string progStr = json.substr(start, end - start);
+    const JsonValue& progObj = root.at("progress");
+    progress.currentResearch = progObj.asString("currentResearch");
+    progress.researchProgress = progObj.asInt("researchProgress");
+    progress.completedTechs = readStringArray(progObj, "completedTechs");
+    progress.productionQueue = readStringArray(progObj, "productionQueue");
+    progress.activeMissions = readStringArray(progObj, "activeMissions");
+    progress.turnNumber = progObj.asInt("turnNumber", 1);
+    progress.dayNumber = progObj.asInt("dayNumber", 1);
+    progress.timeOfDay = progObj.asInt("timeOfDay", 0);
 
-        progress.turnNumber = extractInt(progStr, "turnNumber");
-        progress.dayNumber = extractInt(progStr, "dayNumber");
-        progress.timeOfDay = extractInt(progStr, "timeOfDay");
-    }
-
-    MapData mapData;
-    size_t mapPos = json.find("\"map\":");
-    if (mapPos != std::string::npos) {
-        size_t start = json.find('{', mapPos);
-        size_t end = json.find('}', start);
-        std::string mapStr = json.substr(start, end - start);
-
-        mapData.width = extractInt(mapStr, "width");
-        mapData.height = extractInt(mapStr, "height");
-
-        size_t terrainPos = mapStr.find("\"terrainTypes\":");
-        if (terrainPos != std::string::npos) {
-            size_t arrStart = mapStr.find('[', terrainPos);
-            size_t arrEnd = mapStr.rfind(']');
-            std::string terrainStr = mapStr.substr(arrStart, arrEnd - arrStart);
-
-            mapData.terrainTypes.resize(mapData.height);
-            size_t pos = 0;
-            for (int y = 0; y < mapData.height; ++y) {
-                size_t rowStart = terrainStr.find('[', pos);
-                size_t rowEnd = terrainStr.find(']', rowStart);
-                std::string rowStr = terrainStr.substr(rowStart, rowEnd - rowStart);
-
-                std::istringstream rowStream(rowStr.substr(1));
-                mapData.terrainTypes[y].resize(mapData.width);
-                for (int x = 0; x < mapData.width; ++x) {
-                    rowStream >> mapData.terrainTypes[y][x];
-                    char comma;
-                    if (x < mapData.width - 1) rowStream >> comma;
-                }
-                pos = rowEnd + 1;
-            }
-        }
-    }
-
-    return GameMemento(units, base, mapData, objects, progress, 1, "CHECKSUM");
+    return GameMemento(units, base, mapData, objects, progress, 1, checksumHex);
 }

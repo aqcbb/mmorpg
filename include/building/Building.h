@@ -31,4 +31,5 @@ public:
 
     void setHealth(int hp) { health_ = hp; }
     void setBuildProgress(int prog) { buildProgress_ = prog; }
+    void setId(int id) { id_ = id; }
 };

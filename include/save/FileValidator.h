@@ -1,11 +1,13 @@
 #pragma once
 #include <string>
-#include <iostream>
+#include <cstdint>
 
 class FileValidator {
 public:
-	static bool validate(const std::string& filename);
-	static bool validateSignature(std::istream& is);
-	static bool validateVersion(std::istream& is);
-	static bool validateChecksum(std::istream& is, const std::string& content);
+    static uint32_t calculateChecksum(const std::string& data);
+    static std::string checksumToHex(uint32_t crc);
+    static bool validateChecksum(const std::string& content, uint32_t expectedCrc);
+    static bool validateJsonStructure(const std::string& json);
+    static bool validateAndExtractBody(const std::string& filename, std::string& outJsonBody, std::string& outChecksumHex);
+    static bool validate(const std::string& filename);
 };

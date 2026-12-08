@@ -50,8 +50,11 @@
 
 #include "save/GameSaver.h"
 #include "save/GameLoader.h"
+#include "save/Serialization.h"
+#include "save/FileValidator.h"
 
 #include <iostream>
+#include <algorithm>
 
 GameFacade::GameFacade(std::shared_ptr<GameMediator> mediator, std::shared_ptr<LoggingProxy> logger)
     : mediator_(mediator), logger_(logger) {}
@@ -320,12 +323,11 @@ GameMemento GameFacade::createMemento() const {
         ud.armor = u->getArmorValue();
         ud.x = u->getPosition().x;
         ud.y = u->getPosition().y;
-        ud.currentOrder = u->getOrder();
-        ud.actionPoints = 1;
+        ud.currentOrder = u->getOrder().empty() ? "Idle" : u->getOrder();
+        ud.actionPoints = u->hasMoved() ? 0 : 1;
         ud.state = static_cast<int>(u->getStatusEffect());
         ud.statusDuration = u->getStatusDuration();
         ud.poisonDamage = u->getPoisonDamage();
-
         unitsData.push_back(ud);
     }
 
@@ -380,7 +382,10 @@ GameMemento GameFacade::createMemento() const {
 
     std::vector<NeutralObjectData> objData = mediator_->getAllObjectsData();
 
-    return GameMemento(unitsData, baseData, mapData, objData, progress, 1, "CHECKSUM");
+    std::string jsonBody = buildSaveJson(unitsData, baseData, mapData, objData, progress);
+    std::string realChecksum = FileValidator::checksumToHex(FileValidator::calculateChecksum(jsonBody));
+
+    return GameMemento(unitsData, baseData, mapData, objData, progress, 1, realChecksum);
 }
 
 void GameFacade::restore(const GameMemento& memento) {
@@ -389,6 +394,7 @@ void GameFacade::restore(const GameMemento& memento) {
     logger_->setSilent(true);
 
     mediator_->getUnitManager()->clear();
+    mediator_->getBase()->clearUnits();
     mediator_->getBuildingManager()->clear();
     mediator_->clearObjects();
 
@@ -399,30 +405,36 @@ void GameFacade::restore(const GameMemento& memento) {
     base->setDefenseLevel(baseData.defenseLevel);
     base->setResources(Resources(baseData.wood, baseData.metal, baseData.energy));
 
+    int maxBldId = 0;
     for (const auto& bd : baseData.buildings) {
         auto b = mediator_->getBuildingManager()->buildBuilding(bd.type, bd.x, bd.y);
         if (b) {
-            b->setHealth(bd.health);
+            b->setId(bd.id);
+            maxBldId = (std::max)(maxBldId, bd.id);
+            if (bd.health > 0) b->setHealth(bd.health);
             b->setBuildProgress(bd.buildProgress);
+            base->addBuilding(b);
         }
     }
 
+    int maxUnitId = 0;
     for (const auto& ud : memento.getUnits()) {
-        auto unit = base->createUnit(static_cast<UnitType>(ud.type), ud.x, ud.y);
+        auto unit = base->createUnitWithId(ud.id, static_cast<UnitType>(ud.type), ud.x, ud.y);
         if (unit) {
-            unit->setId(ud.id);
+            maxUnitId = (std::max)(maxUnitId, ud.id);
             unit->setHealth(ud.health, ud.maxHealth);
             unit->setAttack(ud.attack);
             unit->setArmor(ud.armor);
+            unit->setMoved(ud.actionPoints <= 0);
             unit->applyStatus(static_cast<StatusEffect>(ud.state), ud.statusDuration, ud.poisonDamage);
             unit->setOrder(ud.currentOrder);
             mediator_->getUnitManager()->addUnit(unit);
         }
     }
+    base->syncNextIds(maxUnitId, maxBldId);
 
     auto terrain = mediator_->getTerrainMap();
     const auto& mapData = memento.getMap();
-
     if (!mapData.terrainTypes.empty() && !mapData.terrainTypes[0].empty()) {
         for (int y = 0; y < mapData.height; ++y) {
             for (int x = 0; x < mapData.width; ++x) {
@@ -437,17 +449,18 @@ void GameFacade::restore(const GameMemento& memento) {
 
     for (const auto& od : memento.getObjects()) {
         mediator_->spawnObject(od.type, od.x, od.y);
-        auto obj = mediator_->getObjectAt(od.x, od.y);
-        if (obj) {
+        if (auto obj = mediator_->getObjectAt(od.x, od.y)) {
             obj->setUsed(od.isUsed);
             obj->setCharges(od.charges);
         }
     }
 
     const GameProgressData& progress = memento.getProgress();
-    if (!progress.currentResearch.empty()) {
-        mediator_->getResearchManager().startResearch(progress.currentResearch);
-    }
+    mediator_->getResearchManager().restoreState(
+        progress.currentResearch,
+        progress.researchProgress,
+        progress.completedTechs
+    );
     mediator_->getTimeManager().setTimeState(progress.turnNumber, progress.dayNumber, progress.timeOfDay);
 
     renderMap();
@@ -455,7 +468,7 @@ void GameFacade::restore(const GameMemento& memento) {
     logger_->setSilent(false);
 
     if (logger_) {
-        logger_->log(LogEvent("INFO", "SAVE", "Game state restored successfully."));
+        logger_->log(LogEvent("INFO", "SAVE", "Game state restored successfully (Checksum: " + memento.getChecksum() + ")."));
     }
 }
 

@@ -222,6 +222,7 @@
     <ClInclude Include="include\handler\handlers\HelpHandler.h" />
     <ClInclude Include="include\handler\handlers\LoadHandler.h" />
     <ClInclude Include="include\handler\handlers\SaveHandler.h" />
+    <ClInclude Include="include\handler\HandlerUtils.h" />
     <ClInclude Include="include\manager\ResearchManager.h" />
     <ClInclude Include="include\manager\TimeManager.h" />
     <ClInclude Include="include\neutral\strategies\PoisonStrategy.h" />

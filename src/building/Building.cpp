@@ -2,8 +2,7 @@
 #include "logging/LogEvent.h"
 
 Building::Building(int id, std::string type, int hp, char sym, int x, int y, std::shared_ptr<ILogger> logger)
-    : id_(id), type_(std::move(type)), health_(hp), maxHealth_(hp),
-    symbol_(sym), x_(x), y_(y), buildProgress_(0), logger_(logger) {
+    : id_(id), type_(std::move(type)), health_(hp), symbol_(sym), x_(x), y_(y), buildProgress_(0), logger_(logger) {
 }
 
 void Building::update() {
