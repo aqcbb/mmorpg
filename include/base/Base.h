@@ -22,6 +22,8 @@ private:
 	std::vector<std::shared_ptr<Unit>> units_;
 	std::vector<std::shared_ptr<Building>> buildings_;
 	std::shared_ptr<ILogger> logger_;
+	int x_ = 1;
+	int y_ = 1;
 public:
 	Base(int health, int maxUnits, int defenseLevel, std::shared_ptr<ILogger> logger);
 	~Base() override = default;
@@ -45,16 +47,32 @@ public:
 	size_t getUnitCount() const { return units_.size(); }
 	size_t getBuildingCount() const { return buildings_.size(); }
 
+	int getX() const { return x_; }
+	int getY() const { return y_; }
+
+	bool contains(int px, int py) const {
+		return px == x_ && py == y_;
+	}
+
+	char getSymbol() const {
+		return 'B';
+	}
+
 	void setHealth(int hp) { health_ = hp; }
 	void setMaxUnits(int max) { maxUnits_ = max; }
 	void setDefenseLevel(int def) { defenseLevel_ = def; }
 	void setResources(const Resources& res) { resources_ = res; }
+	void setPosition(int x, int y) {
+		x_ = x;
+		y_ = y;
+	}
 
 	void clearUnits() { units_.clear(); }
 	void syncNextIds(int maxUnitId, int maxBuildingId) {
 		if (maxUnitId >= nextUnitId_) nextUnitId_ = maxUnitId + 1;
 		if (maxBuildingId >= nextBuildingId_) nextBuildingId_ = maxBuildingId + 1;
 	}
+
 	std::shared_ptr<Unit> createUnitWithId(int id, UnitType type, int x, int y);
 };
 

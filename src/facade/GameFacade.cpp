@@ -224,51 +224,84 @@ void GameFacade::renderMap() const {
                 continue;
             }
 
-            if (x == 1 && y == 1) {
-                std::cout << Color::LIGHT_YELLOW << 'B' << Color::RESET;
+            auto base = mediator_->getBase();
+            if (base && base->contains(x, y)) {
+                int hp = base->getHealth();
+                std::string baseColor = Color::GREEN;
+                if (hp <= 250) baseColor = Color::RED;
+                else if (hp <= 500) baseColor = Color::YELLOW;
+
+                Color::setBackground(Color::Background::BG_WHITE);
+                std::cout << baseColor << base->getSymbol() << Color::RESET;
+                Color::resetBackground();
                 continue;
             }
 
-            bool drawn = false;
+            auto t = terrainMgr->getTerrainAt(x, y);
+            char sym = t->getSymbol();
+            Color::Background cellBg = Color::Background::BG_GREEN;
+            if (sym == '~') cellBg = Color::Background::BG_CYAN;
+            else if (sym == 'M') cellBg = Color::Background::BG_GRAY;
 
-            for (const auto& b : bldMgr->getAllBuildings()) {
-                if (b->getX() == x && b->getY() == y) {
-                    std::cout << Color::MAGENTA << b->getSymbol() << Color::RESET;
-                    drawn = true;
+            std::shared_ptr<Unit> unitHere = nullptr;
+            for (const auto& u : mediator_->getUnitManager()->getAllUnits()) {
+                if (u->getPosition().x == x && u->getPosition().y == y) {
+                    unitHere = u;
                     break;
                 }
             }
-            if (drawn) continue;
+
+            if (unitHere) {
+                std::string type = unitHere->getType();
+                Color::setBackground(cellBg);
+                if (type == "Infantry")        std::cout << Color::BLUE << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Scout")      std::cout << Color::YELLOW << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Tank")       std::cout << Color::RED << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Worker")     std::cout << Color::CYAN << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Medic")      std::cout << Color::WHITE << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Archer")     std::cout << Color::LIGHT_GREEN << unitHere->getSymbol() << Color::RESET;
+                else if (type == "Mage")       std::cout << Color::MAGENTA << unitHere->getSymbol() << Color::RESET;
+                else if (type == "FlyingUnit") std::cout << Color::LIGHT_CYAN << unitHere->getSymbol() << Color::RESET;
+                else                           std::cout << Color::WHITE << unitHere->getSymbol() << Color::RESET;
+                Color::resetBackground();
+                continue;
+            }
+
+            std::shared_ptr<Building> bldHere = nullptr;
+            for (const auto& b : mediator_->getBuildingManager()->getAllBuildings()) {
+                if (b->getX() == x && b->getY() == y) {
+                    bldHere = b;
+                    break;
+                }
+            }
+
+            if (bldHere) {
+                std::string type = bldHere->getType();
+                char bSym = 'H';
+                if (type == "Barracks")        bSym = 'K';
+                else if (type == "Laboratory") bSym = 'L';
+                else if (type == "PowerPlant") bSym = 'P';
+                else if (type == "Warehouse")  bSym = 'W';
+                else if (type == "Hospital")   bSym = '+';
+
+                Color::setBackground(cellBg);
+                if (bldHere->getBuildProgress() < 100) {
+                    std::cout << Color::YELLOW << bSym << Color::RESET;
+                }
+                else {
+                    std::cout << Color::WHITE << bSym << Color::RESET;
+                }
+                Color::resetBackground();
+                continue;
+            }
 
             if (auto obj = mediator_->getObjectAt(x, y)) {
-                char sym = obj->getSymbol();
-                if (sym == 'C') std::cout << Color::LIGHT_YELLOW << sym << Color::RESET;
-                else if (sym == 'T') std::cout << Color::LIGHT_RED << sym << Color::RESET;
-                else if (sym == 'A') std::cout << Color::MAGENTA << sym << Color::RESET;
-                else if (sym == 'E') std::cout << Color::LIGHT_CYAN << sym << Color::RESET;
-                else std::cout << sym;
+                Color::setBackground(cellBg);
+                std::cout << Color::YELLOW << obj->getSymbol() << Color::RESET;
+                Color::resetBackground();
                 continue;
             }
 
-            for (const auto& u : unitMgr->getAllUnits()) {
-                if (u->getPosition().x == x && u->getPosition().y == y) {
-                    std::string type = u->getType();
-                    if (type == "Infantry") std::cout << Color::RED << u->getSymbol() << Color::RESET;
-                    else if (type == "Scout") std::cout << Color::CYAN << u->getSymbol() << Color::RESET;
-                    else if (type == "Tank") std::cout << Color::BLUE << u->getSymbol() << Color::RESET;
-                    else if (type == "Worker") std::cout << Color::YELLOW << u->getSymbol() << Color::RESET;
-                    else if (type == "Medic") std::cout << Color::LIGHT_RED << u->getSymbol() << Color::RESET;
-                    else std::cout << u->getSymbol();
-                    drawn = true;
-                    break;
-                }
-            }
-            if (drawn) continue;
-
-            auto terr = terrainMgr->getTerrainAt(x, y);
-            char sym = terr->getSymbol();
-
-            int bg = globalBg;
             std::string textColor = Color::WHITE;
             if (timeMgr.getTime() == TimeOfDay::Night) {
                 textColor = Color::BLUE;
@@ -283,27 +316,13 @@ void GameFacade::renderMap() const {
                 textColor = Color::WHITE;
             }
             
-            if (sym == '.') {
-                Color::setBackground(Color::BG_GREEN);
-                std::cout << textColor << '.' << Color::RESET;
-                Color::resetBackground();
-            }
-            else if (sym == '^') {
-                Color::setBackground(Color::BG_GREEN);
-                std::cout << textColor << '^' << Color::RESET;
-                Color::resetBackground();
-            }
-            else if (sym == '~') {
-                Color::setBackground(Color::BG_CYAN);
-                std::cout << textColor << '~' << Color::RESET;
-                Color::resetBackground();
-            }
-            else if (sym == 'M') {
-                Color::setBackground(Color::BG_GRAY);
-                std::cout << textColor << 'M' << Color::RESET;
-                Color::resetBackground();
-            }
-            else std::cout << sym;
+            Color::setBackground(cellBg);
+            if (sym == '.')      std::cout << textColor << "." << Color::RESET;
+            else if (sym == '^') std::cout << textColor << "^" << Color::RESET;
+            else if (sym == '~') std::cout << textColor << "~" << Color::RESET;
+            else if (sym == 'M') std::cout << textColor << "M" << Color::RESET;
+            else                 std::cout << sym;
+            Color::resetBackground();
         }
         std::cout << '\n';
     }

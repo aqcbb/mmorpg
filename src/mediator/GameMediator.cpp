@@ -23,6 +23,7 @@
 namespace {
 
     bool isCellBlocked(int x, int y, const std::shared_ptr<TerrainMap>& map,
+        const std::shared_ptr<Base>& base,
         const std::shared_ptr<BuildingManager>& bldMgr,
         const std::shared_ptr<UnitManager>& unitMgr,
         const std::shared_ptr<NeutralObject>& obj,
@@ -56,7 +57,7 @@ GameMediator::GameMediator(std::shared_ptr<ILogger> logger)
 }
 
 void GameMediator::createUnit(UnitType type, int x, int y) {
-    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+    if (isCellBlocked(x, y, terrainMap_, base_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot create unit: cell is invalid or occupied"));
         return;
     }
@@ -78,7 +79,7 @@ void GameMediator::createUnit(UnitType type, int x, int y) {
 }
 
 void GameMediator::moveUnit(int unitId, int x, int y) {
-    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), true)) {
+    if (isCellBlocked(x, y, terrainMap_, base_, buildingManager_, unitManager_, getObjectAt(x, y), true)) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot move unit: cell is blocked or out of bounds"));
         return;
     }
@@ -117,7 +118,7 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
 }
 
 void GameMediator::spawnObject(const std::string& type, int x, int y) {
-    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+    if (isCellBlocked(x, y, terrainMap_, base_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
         if (logger_) logger_->log(LogEvent("ERROR", "ENV", "Cannot spawn object: cell is invalid or occupied"));
         return;
     }
@@ -294,7 +295,7 @@ void GameMediator::heal(int unitId, int targetId) {
 }
 
 void GameMediator::buildBuilding(const std::string& type, int x, int y) {
-    if (isCellBlocked(x, y, terrainMap_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
+    if (isCellBlocked(x, y, terrainMap_, base_, buildingManager_, unitManager_, getObjectAt(x, y), false)) {
         if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot build: cell is invalid or occupied"));
         return;
     }
@@ -364,7 +365,7 @@ void GameMediator::produceUnit(int buildingId, UnitType type) {
     for (int i = 0; i < 8; ++i) {
         int nx = b->getX() + dx[i];
         int ny = b->getY() + dy[i];
-        if (!isCellBlocked(nx, ny, terrainMap_, buildingManager_, unitManager_, getObjectAt(nx, ny), false) &&
+        if (!isCellBlocked(nx, ny, terrainMap_, base_, buildingManager_, unitManager_, getObjectAt(nx, ny), false) &&
             terrainMap_->getTerrainAt(nx, ny)->isPassable(type)) {
             buildingManager_->produceUnit(buildingId, type);
             createUnit(type, nx, ny);
