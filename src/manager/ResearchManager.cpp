@@ -1,46 +1,57 @@
 #include "manager/ResearchManager.h"
 #include "logging/LogEvent.h"
 
-void ResearchManager::startResearch(const std::string& techId, int speed) {
-    if (isResearching_) {
-        if (logger_) logger_->log(LogEvent("WARNING", "BASE", "Already researching " + current_.name));
+#include "manager/ResearchManager.h"
+#include "logging/LogEvent.h"
+#include <algorithm>
+#include <cctype>
+
+void ResearchManager::startResearch(const std::string& rawName) {
+    std::string techName = rawName;
+    std::transform(techName.begin(), techName.end(), techName.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    const auto& available = getAvailableTechs();
+    if (available.find(techName) == available.end()) {
+        if (logger_) logger_->log(LogEvent("ERROR", "RESEARCH", "Unknown technology: " + rawName));
         return;
     }
-    if (isResearched(techId)) {
-        if (logger_) logger_->log(LogEvent("WARNING", "BASE", "Technology already researched: " + techId));
+    if (hasTech(techName)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "RESEARCH", "Technology already researched: " + techName));
+        return;
+    }
+    if (isResearching_) {
+        if (logger_) logger_->log(LogEvent("ERROR", "RESEARCH", "Already researching: " + current_.name));
         return;
     }
 
-    current_ = { techId, 0, speed };
+    current_ = { techName, 0, 25 };
     isResearching_ = true;
-    if (logger_) logger_->log(LogEvent("INFO", "BASE", "Research started: " + techId));
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "RESEARCH", "Started researching '" + techName + "' (" + available.at(techName) + ")"));
+    }
 }
 
-void ResearchManager::update() {
-    if (!isResearching_) return;
+std::string ResearchManager::update() {
+    if (!isResearching_) return "";
 
-    current_.progress += current_.speed;
+    current_.progress += current_.costPerTurn;
     if (current_.progress >= 100) {
         current_.progress = 100;
-        completedTechs_.push_back(current_.name);
-        if (logger_) logger_->log(LogEvent("INFO", "BASE", "Research completed: " + current_.name));
         isResearching_ = false;
+        std::string finished = current_.name;
+        completedTechs_.push_back(finished);
+
+        if (logger_) {
+            logger_->log(LogEvent("INFO", "RESEARCH", "Research '" + finished + "' COMPLETED!"));
+        }
+        return finished;
     }
-}
 
-bool ResearchManager::isResearched(const std::string& techId) const {
-    for (const auto& t : completedTechs_) {
-        if (t == techId) return true;
+    if (logger_) {
+        logger_->log(LogEvent("INFO", "RESEARCH", "Research '" + current_.name + "' progress: " + std::to_string(current_.progress) + "%"));
     }
-    return false;
-}
-
-std::string ResearchManager::getCurrentResearch() const {
-    return isResearching_ ? current_.name : "None";
-}
-
-int ResearchManager::getProgress() const {
-    return isResearching_ ? current_.progress : 0;
+    return "";
 }
 
 void ResearchManager::restoreState(const std::string& current, int progress, const std::vector<std::string>& completed) {

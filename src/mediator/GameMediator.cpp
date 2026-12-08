@@ -70,6 +70,9 @@ void GameMediator::createUnit(UnitType type, int x, int y) {
 
     auto unit = base_->createUnit(type, x, y);
     if (unit) {
+        if (researchManager_.hasTech("armor"))  unit->setArmor(unit->getArmorValue() + 2);
+        if (researchManager_.hasTech("attack")) unit->setAttack(unit->getDamageValue() + 5);
+        if (researchManager_.hasTech("health")) unit->setHealth(unit->getHealth() + 20, unit->getMaxHealth() + 20);
         unitManager_->addUnit(unit);
         notifyUnitCreated(unit->getId());
     }
@@ -382,7 +385,29 @@ void GameMediator::research(const std::string& techId) {
 void GameMediator::endTurn() {
     timeManager_.nextTurn();
     buildingManager_->updateAll();
-    researchManager_.update();
+
+    std::string completedTech = researchManager_.update();
+    if (!completedTech.empty()) {
+        if (completedTech == "armor") {
+            for (auto& u : unitManager_->getAllUnits()) {
+                u->setArmor(u->getArmorValue() + 2);
+            }
+        }
+        else if (completedTech == "attack") {
+            for (auto& u : unitManager_->getAllUnits()) {
+                u->setAttack(u->getDamageValue() + 5);
+            }
+        }
+        else if (completedTech == "health") {
+            for (auto& u : unitManager_->getAllUnits()) {
+                u->setHealth(u->getHealth() + 20, u->getMaxHealth() + 20);
+            }
+        }
+        else if (completedTech == "capacity" && base_) {
+            base_->setMaxUnits(base_->getMaxUnits() + 10);
+        }
+    }
+
     auto unitsCopy = unitManager_->getAllUnits();
     for (auto& unit : unitsCopy) {
         unit->updateStatus();
@@ -473,11 +498,20 @@ void GameMediator::getStats() const {
                 << " | Pos: (" << b->getX() << "," << b->getY() << ")\n";
         }
     }
-    std::cout << "\n--- Research & Time ---\n";
+
+    std::cout << "\n--- Technologies ---\n";
+    for (const auto& [name, desc] : ResearchManager::getAvailableTechs()) {
+        std::string status = "[AVAILABLE]";
+        if (researchManager_.hasTech(name)) status = "[DONE]";
+        else if (researchManager_.getCurrentResearch() == name) {
+            status = "[" + std::to_string(researchManager_.getProgress()) + "%]";
+        }
+        std::cout << status << " " << name << ": " << desc << "\n";
+    }
+
+    std::cout << "\n--- Time ---\n";
     std::cout << "Turn: " << timeManager_.getTurn()
         << " | Day: " << timeManager_.getDay()
         << " (" << timeManager_.getTimeString() << ")\n";
-    std::cout << "Current Research: " << researchManager_.getCurrentResearch()
-        << " (" << researchManager_.getProgress() << "%)\n";
     std::cout << "==================\n\n";
 }

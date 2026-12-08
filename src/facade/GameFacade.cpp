@@ -229,6 +229,7 @@ void GameFacade::renderMap() const {
 
     std::cout << "[Day " << timeMgr.getDay()
         << ", " << textColor << timeMgr.getTimeString() << Color::RESET << "]";
+
     if (base) {
         int hp = base->getHealth();
         std::string baseColor = Color::GREEN;
@@ -241,7 +242,14 @@ void GameFacade::renderMap() const {
             << Color::CYAN << " | Energy: " << base->getResources().getEnergy() << Color::RESET << "]";
     }
 
-    std::cout << "   [Turn " << timeMgr.getTurn() << "]" << "\n\n";
+    std::cout << "   [Turn " << timeMgr.getTurn() << "]\n";
+
+    std::string resName = mediator_->getResearchManager().getCurrentResearch();
+    if (resName != "None") {
+        std::cout << "(!) Research in progress: " << resName << " "
+            << mediator_->getResearchManager().getProgress() << "%";
+    }
+    std::cout << '\n';
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
