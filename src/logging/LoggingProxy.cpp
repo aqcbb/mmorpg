@@ -51,13 +51,24 @@ void LoggingProxy::setLogger(std::unique_ptr<ILogger> logger) {
 }
 
 void LoggingProxy::setLoggerFromString(const std::string& type, const std::string& filename) {
-	if (type == "console") setLogger(std::make_unique<ConsoleLogger>());
-	else if (type == "file") {
-		std::string actualFile = filename.empty() ? "log.txt" : filename;
-		setLogger(std::make_unique<FileLogger>(actualFile));
+	if (type == "console") {
+		setLogger(std::make_unique<ConsoleLogger>());
 	}
-	else if (type == "null") setLogger(std::make_unique<NullLogger>());
-	else std::cerr << "[LoggingProxy] Unknown logger type: " << type << "\n";
+	else if (type == "file") {
+		try {
+			std::string actualFile = filename.empty() ? "log.txt" : filename;
+			setLogger(std::make_unique<FileLogger>(actualFile));
+		}
+		catch (const std::exception& e) {
+			std::cerr << "[LoggingProxy] Error: " << e.what() << "\n";
+		}
+	}
+	else if (type == "null") {
+		setLogger(std::make_unique<NullLogger>());
+	}
+	else {
+		std::cerr << "[LoggingProxy] Unknown logger type: " << type << "\n";
+	}
 }
 
 void LoggingProxy::setFormatterFromString(const std::string& type) {

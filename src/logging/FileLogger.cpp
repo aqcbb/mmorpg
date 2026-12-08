@@ -1,4 +1,5 @@
 #include "logging/FileLogger.h"
+#include <ostream>
 
 FileLogger::FileLogger(const std::string& filename) {
 	file_.open(filename, std::ios::app);
@@ -11,7 +12,7 @@ FileLogger::~FileLogger() {
 
 void FileLogger::log(const LogEvent& event) {
 	if (formatter_ && file_.is_open()) {
-		file_ << formatter_->format(event) << "\n";
+		file_ << formatter_->format(event) << "\n" << std::flush;
 	}
 }
 
