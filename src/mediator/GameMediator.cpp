@@ -424,6 +424,50 @@ void GameMediator::endTurn() {
     timeManager_.nextTurn();
     buildingManager_->updateAll();
 
+    int energyGain = 0;
+    int woodGain = 0;
+    int metalGain = 0;
+    int healedUnitsCount = 0;
+
+    for (const auto& b : buildingManager_->getAllBuildings()) {
+        if (b->getBuildProgress() < 100) continue;
+
+        std::string bType = b->getType();
+        if (bType == "PowerPlant") {
+            energyGain += 15;
+        }
+        else if (bType == "Warehouse") {
+            woodGain += 5;
+            metalGain += 5;
+        }
+        else if (bType == "Hospital") {
+            for (const auto& u : unitManager_->getAllUnits()) {
+                if (u->isAlive() && u->getHealth() < u->getMaxHealth()) {
+                    int dist = (std::max)(std::abs(u->getPosition().x - b->getX()),
+                        std::abs(u->getPosition().y - b->getY()));
+                    if (dist <= 2) {
+                        u->heal(15);
+                        healedUnitsCount++;
+                    }
+                }
+            }
+        }
+    }
+
+    if (base_ && (energyGain > 0 || woodGain > 0 || metalGain > 0)) {
+        base_->addResources(Resources(woodGain, metalGain, energyGain));
+        if (logger_) {
+            logger_->log(LogEvent("INFO", "BASE",
+                "Buildings generated: +" + std::to_string(woodGain) + " Wood, +" +
+                std::to_string(metalGain) + " Metal, +" + std::to_string(energyGain) + " Energy"));
+        }
+    }
+
+    if (healedUnitsCount > 0 && logger_) {
+        logger_->log(LogEvent("INFO", "BASE",
+            "Hospital healed " + std::to_string(healedUnitsCount) + " nearby unit(s)"));
+    }
+
     std::string completedTech;
     if (hasCompletedLaboratory(buildingManager_)) {
         completedTech = researchManager_.update();
