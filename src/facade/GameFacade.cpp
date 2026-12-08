@@ -200,21 +200,48 @@ void GameFacade::renderMap() const {
 
     auto unitMgr = mediator_->getUnitManager();
     auto bldMgr = mediator_->getBuildingManager();
+    auto base = mediator_->getBase();
     auto terrainMgr = mediator_->getTerrainMap();
     auto& timeMgr = mediator_->getTimeManager();
 
     int width = terrainMgr->getWidth();
     int height = terrainMgr->getHeight();
 
-    int globalBg = Color::BG_BLACK;
-    if (timeMgr.getTime() == TimeOfDay::Morning) globalBg = Color::BG_CYAN;
-    else if (timeMgr.getTime() == TimeOfDay::Day) globalBg = Color::BG_BLACK;
-    else if (timeMgr.getTime() == TimeOfDay::Evening) globalBg = Color::BG_RED;
-    else if (timeMgr.getTime() == TimeOfDay::Night) globalBg = Color::BG_BLUE;
+    std::string textColor = Color::WHITE;
+    switch (timeMgr.getTime()) {
+        case TimeOfDay::Night: {
+            textColor = Color::BLUE;
+            break;
+        }
+        case TimeOfDay::Evening: {
+            textColor = Color::YELLOW;
+            break;
+        }
+        case TimeOfDay::Morning: {
+            textColor = Color::LIGHT_YELLOW;
+            break;
+        }
+        default: {
+            textColor = Color::WHITE;
+            break;
+        }
+    }
 
-    std::cout << "\tDay " << timeMgr.getDay()
-        << " | " << timeMgr.getTimeString()
-        << " | Turn " << timeMgr.getTurn() << "\n";
+    std::cout << "[Day " << timeMgr.getDay()
+        << ", " << textColor << timeMgr.getTimeString() << Color::RESET << "]";
+    if (base) {
+        int hp = base->getHealth();
+        std::string baseColor = Color::GREEN;
+        if (hp <= 250) baseColor = Color::RED;
+        else if (hp <= 500) baseColor = Color::YELLOW;
+
+        std::cout << "    Base [" << baseColor << "HP: " << hp << Color::RESET
+            << Color::LIGHT_YELLOW << " | Wood: " << base->getResources().getWood() << Color::RESET
+            << Color::GRAY << " | Metal: " << base->getResources().getMetal() << Color::RESET
+            << Color::CYAN << " | Energy: " << base->getResources().getEnergy() << Color::RESET << "]";
+    }
+
+    std::cout << "   [Turn " << timeMgr.getTurn() << "]" << "\n\n";
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
@@ -224,7 +251,6 @@ void GameFacade::renderMap() const {
                 continue;
             }
 
-            auto base = mediator_->getBase();
             if (base && base->contains(x, y)) {
                 int hp = base->getHealth();
                 std::string baseColor = Color::GREEN;
@@ -300,20 +326,6 @@ void GameFacade::renderMap() const {
                 std::cout << Color::YELLOW << obj->getSymbol() << Color::RESET;
                 Color::resetBackground();
                 continue;
-            }
-
-            std::string textColor = Color::WHITE;
-            if (timeMgr.getTime() == TimeOfDay::Night) {
-                textColor = Color::BLUE;
-            }
-            else if (timeMgr.getTime() == TimeOfDay::Evening) {
-                textColor = Color::YELLOW;
-            }
-            else if (timeMgr.getTime() == TimeOfDay::Morning) {
-                textColor = Color::LIGHT_YELLOW;
-            }
-            else {
-                textColor = Color::WHITE;
             }
             
             Color::setBackground(cellBg);
