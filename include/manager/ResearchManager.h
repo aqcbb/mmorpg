@@ -28,4 +28,6 @@ public:
 	std::string getCurrentResearch() const;
 	int getProgress() const;
 	const std::vector<std::string>& getCompletedTechs() const { return completedTechs_; }
+
+	void restoreState(const std::string& current, int progress, const std::vector<std::string>& completed);
 };

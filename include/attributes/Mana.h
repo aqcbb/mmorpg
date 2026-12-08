@@ -10,6 +10,10 @@ public:
 		if (max < 0) throw std::invalid_argument("Max MP cannot be negative");
 	}
 
+	Mana(int current, int max) : maxMp(max), mp(current) {
+		if (max < 0) throw std::invalid_argument("Max MP cannot be negative");
+	}
+
 	void decrease(int amount) {
 		mp -= amount;
 		if (mp < 0) mp = 0;

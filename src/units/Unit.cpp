@@ -121,4 +121,5 @@ void Unit::updateStatus() {
     }
 
     hasMovedThisTurn_ = false;
+    hasActedThisTurn_ = false;
 }

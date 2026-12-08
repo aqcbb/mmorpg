@@ -30,6 +30,7 @@ protected:
     std::shared_ptr<ILogger> logger_;
     UnitStatus status_;
     bool hasMovedThisTurn_ = false;
+    bool hasActedThisTurn_ = false;
 
 public:
     Unit(int hp, int arm, int dmg, int manaAmount, char sym, int id, std::shared_ptr<UnitTypeInfo> info, std::shared_ptr<ILogger> logger);
@@ -79,11 +80,14 @@ public:
     bool hasMoved() const { return hasMovedThisTurn_; }
     void setMoved(bool moved) { hasMovedThisTurn_ = moved; }
     void updateStatus();
+    bool hasActed() const { return hasActedThisTurn_; }
+    void setActed(bool acted) { hasActedThisTurn_ = acted; }
     
     void setId(int id) { id_ = id; }
     void setHealth(int current, int max) { health = Health(current, max); }
     void setAttack(int dmg) { attack = Attack(dmg); }
     void setArmor(int arm) { armor = Armor(arm); }
+    void setMana(int m) { mana = Mana(m, mana.getMax()); }
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Unit& unit) {

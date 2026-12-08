@@ -91,3 +91,24 @@ std::shared_ptr<Building> Base::getBuildingById(int id) const {
 	}
 	return nullptr;
 }	
+
+std::shared_ptr<Unit> Base::createUnitWithId(int id, UnitType type, int x, int y) {
+	if (units_.size() >= static_cast<size_t>(maxUnits_)) {
+		if (logger_) logger_->log(LogEvent("ERROR", "BASE", "Cannot restore unit: max limit reached"));
+		return nullptr;
+	}
+
+	ConcreteUnitFactory factory(type, logger_);
+	auto unit = factory.createUnit(id);
+	std::shared_ptr<Unit> sharedUnit = std::move(unit);
+
+	sharedUnit->move(Point{ x, y });
+	sharedUnit->setMoved(false);
+	sharedUnit->subscribe(shared_from_this());
+
+	units_.push_back(sharedUnit);
+	if (id >= nextUnitId_) {
+		nextUnitId_ = id + 1;
+	}
+	return sharedUnit;
+}

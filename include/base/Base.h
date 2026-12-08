@@ -49,6 +49,13 @@ public:
 	void setMaxUnits(int max) { maxUnits_ = max; }
 	void setDefenseLevel(int def) { defenseLevel_ = def; }
 	void setResources(const Resources& res) { resources_ = res; }
+
+	void clearUnits() { units_.clear(); }
+	void syncNextIds(int maxUnitId, int maxBuildingId) {
+		if (maxUnitId >= nextUnitId_) nextUnitId_ = maxUnitId + 1;
+		if (maxBuildingId >= nextBuildingId_) nextBuildingId_ = maxBuildingId + 1;
+	}
+	std::shared_ptr<Unit> createUnitWithId(int id, UnitType type, int x, int y);
 };
 
 inline std::ostream& operator<<(std::ostream& os, const Base& base) {

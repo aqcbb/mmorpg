@@ -42,3 +42,15 @@ std::string ResearchManager::getCurrentResearch() const {
 int ResearchManager::getProgress() const {
     return isResearching_ ? current_.progress : 0;
 }
+
+void ResearchManager::restoreState(const std::string& current, int progress, const std::vector<std::string>& completed) {
+    completedTechs_ = completed;
+    if (!current.empty() && current != "None") {
+        current_ = { current, progress, 25 };
+        isResearching_ = true;
+    }
+    else {
+        current_ = { "", 0, 25 };
+        isResearching_ = false;
+    }
+}
