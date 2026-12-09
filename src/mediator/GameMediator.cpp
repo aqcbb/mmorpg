@@ -32,7 +32,7 @@ namespace {
         bool allowObjects = false) {
         if (!map || !map->inBounds(x, y)) return true;
         if (x == 0 || y == 0 || x == map->getWidth() - 1 || y == map->getHeight() - 1) return true;
-        if (x == 1 && y == 1) return true;
+        if (x >= 1 && x <= 3 && y >= 1 && y <= 3) return true;
 
         for (const auto& b : bldMgr->getAllBuildings()) {
             if (b->getX() == x && b->getY() == y) return true;

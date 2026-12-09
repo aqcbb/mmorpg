@@ -1,4 +1,4 @@
-#include "core/Colors.h"
+﻿#include "core/Colors.h"
 
 #include "facade/GameFacade.h"
 #include "mediator/GameMediator.h"
@@ -337,11 +337,45 @@ void GameFacade::renderMap() const {
             std::string bgCode = Color::bg(cellBg.r, cellBg.g, cellBg.b);
 
             if (base && base->contains(x, y)) {
+                int bx = base->getX();
+                int by = base->getY();
+                int r = base->getRadius();
                 int hp = base->getHealth();
-                std::string baseColor = Color::GREEN;
-                if (hp <= 250) baseColor = Color::RED;
-                else if (hp <= 500) baseColor = Color::YELLOW;
-                std::cout << bgCode << baseColor << base->getSymbol() << Color::RESET;
+
+                RGB flagCol = (hp > 500) ? RGB{ 255, 65, 65 }
+                    : (hp > 250) ? RGB{ 255, 200, 50 }
+                : RGB{ 160, 50, 50 };
+
+                if (x == bx - r && y == by - r) {
+                    std::cout << Color::bg(55, 62, 74)
+                        << Color::fg(flagCol.r, flagCol.g, flagCol.b) << "\xE2\x9A\x91"
+                        << Color::RESET;
+                }
+                else if (std::abs(x - bx) == r && std::abs(y - by) == r) {
+                    std::cout << Color::bg(55, 62, 74)
+                        << Color::fg(115, 125, 145) << "\xE2\x96\x92"
+                        << Color::RESET;
+                }
+                else if (x == bx && y == by - r) {
+                    std::cout << Color::bg(45, 50, 60)
+                        << Color::fg(110, 120, 138) << "\xE2\x96\x80"
+                        << Color::RESET;
+                }
+                else if (x == bx && y == by) {
+                    std::cout << Color::bg(28, 52, 105)
+                        << Color::fg(240, 245, 255) << "B"
+                        << Color::RESET;
+                }
+                else if (x == bx && y == by + r) {
+                    std::cout << Color::bg(85, 94, 110)
+                        << Color::fg(45, 30, 18) << "\xE2\x96\x84"
+                        << Color::RESET;
+                }
+                else {
+                    std::cout << Color::bg(78, 86, 102)
+                        << Color::fg(135, 145, 165) << "\xE2\x96\x91"
+                        << Color::RESET;
+                }
                 continue;
             }
 

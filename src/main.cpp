@@ -6,6 +6,10 @@
 #include <string>
 
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     Color::enableTrueColor();
     auto logger = std::make_shared<LoggingProxy>();
     auto mediator = std::make_shared<GameMediator>(logger);

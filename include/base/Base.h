@@ -22,8 +22,9 @@ private:
 	std::vector<std::shared_ptr<Unit>> units_;
 	std::vector<std::shared_ptr<Building>> buildings_;
 	std::shared_ptr<ILogger> logger_;
-	int x_ = 1;
-	int y_ = 1;
+	int x_ = 2;
+	int y_ = 2;
+	int radius_ = 1;
 public:
 	Base(int health, int maxUnits, int defenseLevel, std::shared_ptr<ILogger> logger);
 	~Base() override = default;
@@ -49,9 +50,10 @@ public:
 
 	int getX() const { return x_; }
 	int getY() const { return y_; }
+	int getRadius() const { return radius_; }
 
 	bool contains(int px, int py) const {
-		return px == x_ && py == y_;
+		return std::abs(px - x_) <= radius_ && std::abs(py - y_) <= radius_;
 	}
 
 	char getSymbol() const {
