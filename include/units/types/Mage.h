@@ -9,4 +9,5 @@ public:
 	std::unique_ptr<Unit> clone() const override {
 		return std::unique_ptr<Unit>(new Mage(*this));
 	}
+	std::string getGlyph() const override { return "\xE2\x98\x85"; }
 };

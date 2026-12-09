@@ -20,6 +20,7 @@ public:
 
 	virtual char getSymbol() const = 0;
 	virtual std::string getTypeName() const = 0;
+	virtual std::string getGlyph() const { return std::string(1, getSymbol()); }
 
 	virtual void interact(Unit& unit) {
 		if (strategy_) {

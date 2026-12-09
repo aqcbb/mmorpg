@@ -9,4 +9,5 @@ public:
 	std::unique_ptr<Unit> clone() const override {
 		return std::unique_ptr<Unit>(new Archer(*this));
 	}
+	std::string getGlyph() const override { return "\xC2\xBB"; }
 };

@@ -8,4 +8,5 @@ public:
     }
     std::string getType() const override { return "Medic"; }
     std::unique_ptr<Unit> clone() const override { return std::make_unique<Medic>(*this); }
+    std::string getGlyph() const override { return "\xE2\x9C\x9A"; }
 };

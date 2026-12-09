@@ -57,6 +57,7 @@ public:
     int getMaxHealth() const;
     int getArmorValue() const;
     int getDamageValue() const;
+    virtual std::string getGlyph() const { return std::string(1, symbol); }
 
     StatusEffect getStatusEffect() const { return status_.type; }
     int getStatusDuration() const { return status_.duration; }

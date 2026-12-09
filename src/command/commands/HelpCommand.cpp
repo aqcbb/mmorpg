@@ -38,11 +38,13 @@ void HelpCommand::execute() {
 
     std::cout << "\n" << Color::YELLOW << "--- AVAILABLE TYPES ---" << Color::RESET << "\n";
     std::cout << "  " << Color::WHITE << "Units:     " << Color::RESET
-        << "infantry [I], archer [A], mage [M], flying [F], scout [s], tank [T], worker [w], medic [m]\n";
+        << "infantry [\xE2\x96\xB2], archer [\xC2\xBB], mage [\xE2\x98\x85], flying [\xE2\x9D\x96], "
+        << "scout [\xE2\x97\x86], tank [\xE2\x96\xA0], worker [\xE2\x97\x8F], medic [\xE2\x9C\x9A]\n";
     std::cout << "  " << Color::WHITE << "Buildings: " << Color::RESET
-        << "barracks [K], laboratory [L], powerplant [P], warehouse [W], hospital [+]\n";
+        << "barracks [\xE2\x96\xA3], laboratory [\xE2\x97\x88], powerplant [\xE2\x98\xBC], "
+        << "warehouse [\xE2\x96\xA4], hospital [\xE2\x9C\x99]\n";
     std::cout << "  " << Color::WHITE << "Objects:   " << Color::RESET
-        << "chest [C], trap_damage [T], trap_poison [T], trap_stun [T], altar [A], source [E]\n";
+        << "chest [\xE2\xAC\x93], trap [\xE2\x80\xBB], altar [\xCE\xA0], source [\xE2\x9C\xA6]\n";
 
     std::cout << "\n" << Color::YELLOW << "--- TECHNOLOGIES (requires completed Laboratory) ---" << Color::RESET << "\n";
     for (const auto& [name, desc] : ResearchManager::getAvailableTechs()) {

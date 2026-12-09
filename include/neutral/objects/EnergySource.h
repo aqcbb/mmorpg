@@ -26,4 +26,5 @@ public:
 
     char getSymbol() const override { return 'E'; }
     std::string getTypeName() const override { return "source"; }
+    std::string getGlyph() const override { return "\xE2\x9C\xA6"; }
 };

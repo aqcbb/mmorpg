@@ -388,29 +388,28 @@ void GameFacade::renderMap() const {
             }
 
             if (unitHere) {
-                std::string type = unitHere->getType();
                 std::cout << bgCode;
-                std::string uCol = Color::WHITE;
+                std::string uCol = Color::fg(245, 245, 250);
 
-                if (unitHere->isStunned() || unitHere->isPoisoned()) {
-                    uCol = Color::RED;
+                if (unitHere->isStunned() || unitHere->getStatusEffect() == StatusEffect::Poisoned) {
+                    uCol = Color::fg(255, 50, 50);
                 }
                 else if (unitHere->hasMoved() && unitHere->hasActed()) {
-                    uCol = Color::GRAY;
+                    uCol = Color::fg(135, 140, 150);
                 }
                 else {
-                    std::cout << bgCode;
-                    if (type == "Infantry")        uCol = Color::BLUE;
-                    else if (type == "Scout")      uCol = Color::YELLOW;
-                    else if (type == "Tank")       uCol = Color::LIGHT_RED;
-                    else if (type == "Worker")     uCol = Color::CYAN;
-                    else if (type == "Medic")      uCol = Color::WHITE;
-                    else if (type == "Archer")     uCol = Color::LIGHT_GREEN;
-                    else if (type == "Mage")       uCol = Color::MAGENTA;
-                    else if (type == "FlyingUnit") uCol = Color::LIGHT_CYAN;
-                    else                           uCol = Color::WHITE;
+                    std::string type = unitHere->getType();
+                    if (type == "Infantry")        uCol = Color::fg(105, 185, 255);
+                    else if (type == "Archer")     uCol = Color::fg(145, 245, 130);
+                    else if (type == "Mage")       uCol = Color::fg(215, 125, 255);
+                    else if (type == "FlyingUnit") uCol = Color::fg(130, 245, 255);
+                    else if (type == "Scout")      uCol = Color::fg(95, 225, 185);
+                    else if (type == "Tank")       uCol = Color::fg(255, 110, 95);
+                    else if (type == "Worker")     uCol = Color::fg(235, 185, 115);
+                    else if (type == "Medic")      uCol = Color::fg(255, 255, 255);
                 }
-                std::cout << uCol << unitHere->getSymbol() << Color::RESET;
+
+                std::cout << uCol << unitHere->getGlyph() << Color::RESET;
                 continue;
             }
 
@@ -423,27 +422,29 @@ void GameFacade::renderMap() const {
             }
 
             if (bldHere) {
-                std::string type = bldHere->getType();
-                char bSym = 'H';
-                if (type == "Barracks")        bSym = 'K';
-                else if (type == "Laboratory") bSym = 'L';
-                else if (type == "PowerPlant") bSym = 'P';
-                else if (type == "Warehouse")  bSym = 'W';
-                else if (type == "Hospital")   bSym = '+';
-
                 std::cout << bgCode;
-                if (bldHere->getBuildProgress() < 100) {
-                    std::cout << Color::YELLOW << bSym << Color::RESET;
-                }
-                else {
-                    std::cout << Color::WHITE << bSym << Color::RESET;
-                }
+                std::string bCol = (bldHere->getBuildProgress() < 100)
+                    ? Color::fg(245, 200, 75)
+                    : Color::fg(230, 145, 255); 
+                std::cout << bCol << bldHere->getGlyph() << Color::RESET;
                 continue;
             }
 
             if (auto obj = mediator_->getObjectAt(x, y)) {
                 std::cout << bgCode;
-                std::cout << Color::YELLOW << obj->getSymbol() << Color::RESET;
+                std::string oType = obj->getTypeName();
+                std::string oCol = Color::fg(255, 220, 80);
+
+                if (oType == "chest")
+                    oCol = Color::fg(255, 215, 65);
+                else if (oType == "altar")
+                    oCol = Color::fg(255, 120, 110);
+                else if (oType == "source")
+                    oCol = Color::fg(90, 235, 255);
+                else
+                    oCol = Color::fg(255, 75, 75);
+
+                std::cout << oCol << obj->getGlyph() << Color::RESET;
                 continue;
             }
             

@@ -11,6 +11,7 @@ public:
 
 	char getSymbol() const override { return 'A'; }
 	std::string getTypeName() const override { return "altar"; }
+	std::string getGlyph() const override { return "\xCE\xA0"; }
 
 	void interact(Unit& unit) override {
 		if (isUsed_ || charges_ <= 0) return;

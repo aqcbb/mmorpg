@@ -40,4 +40,5 @@ public:
 
 	char getSymbol() const override { return 'T'; }
 	std::string getTypeName() const override { return "trap_" + trapType_; }
+	std::string getGlyph() const override { return "\xE2\x80\xBB"; }
 };

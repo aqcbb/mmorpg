@@ -9,4 +9,7 @@ public:
 	std::unique_ptr<Unit> clone() const override {
 		return std::unique_ptr<Unit>(new Infantry(*this));
 	}
+	std::string getGlyph() const override {
+		return "\xE2\x96\xB2";
+	}
 };
