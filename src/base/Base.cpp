@@ -8,9 +8,19 @@
 #include <iostream>
 #include <sstream>
 
-Base::Base(int health, int maxUnits, int defenseLevel, std::shared_ptr<ILogger> logger) 
+Base::Base(int health, int maxUnits, int defenseLevel, std::shared_ptr<ILogger> logger)
 	: health_(health), maxUnits_(maxUnits), defenseLevel_(defenseLevel), resources_(0, 0, 0), nextUnitId_(1), nextBuildingId_(1), logger_(logger)
-{}
+{
+	if (health < 0) {
+		throw std::invalid_argument("Initial base health cannot be negative");
+	}
+	if (maxUnits < 0) {
+		throw std::invalid_argument("Initial base maxUnits cannot be negative");
+	}
+	if (defenseLevel < 0) {
+		throw std::invalid_argument("Initial base defenseLevel cannot be negative");
+	}
+}
 
 void Base::onUnitEvent(const UnitEvent& event) {
 	switch (event.type) {
