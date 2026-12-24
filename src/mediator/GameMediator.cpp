@@ -54,6 +54,11 @@ namespace {
         }
         return false;
     }
+
+    bool canPlayerControlUnit(int playerCount, int currentPlayer, int unitId) {
+        if (playerCount <= 1) return true;
+        return ((unitId - 1) % 2) == currentPlayer;
+    }
 }
 
 GameMediator::GameMediator(std::shared_ptr<ILogger> logger)
@@ -105,6 +110,15 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
     }
     if (rules_ && rules_->isEnemyUnit(unitId)) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot control enemy unit ID " + std::to_string(unitId)));
+        return;
+    }
+    if (!canPlayerControlUnit(playerCount_, currentPlayer_, unitId)) {
+        if (logger_) {
+            logger_->log(LogEvent("ERROR", "PVP",
+                "Player " + std::to_string(currentPlayer_ + 1) +
+                " cannot move Unit ID " + std::to_string(unitId) +
+                " (belongs to Player " + std::to_string(2 - currentPlayer_) + ")"));
+        }
         return;
     }
     if (unit->isStunned()) {
@@ -207,6 +221,15 @@ void GameMediator::attack(int attackerId, int targetId) {
     }
     if (rules_ && rules_->isEnemyUnit(attackerId)) {
         if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Cannot command enemy unit ID " + std::to_string(attackerId)));
+        return;
+    }
+    if (!canPlayerControlUnit(playerCount_, currentPlayer_, attackerId)) {
+        if (logger_) {
+            logger_->log(LogEvent("ERROR", "PVP",
+                "Player " + std::to_string(currentPlayer_ + 1) +
+                " cannot command Unit ID " + std::to_string(attackerId) +
+                " (belongs to Player " + std::to_string(2 - currentPlayer_) + ")"));
+        }
         return;
     }
     if (attacker->isStunned()) {
@@ -332,6 +355,14 @@ void GameMediator::heal(int unitId, int targetId) {
     }
     if (unit->getType() != "Medic") {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Only Medic can heal"));
+        return;
+    }
+    if (!canPlayerControlUnit(playerCount_, currentPlayer_, unitId)) {
+        if (logger_) {
+            logger_->log(LogEvent("ERROR", "PVP",
+                "Player " + std::to_string(currentPlayer_ + 1) +
+                " cannot command Medic ID " + std::to_string(unitId)));
+        }
         return;
     }
     if (unit->isStunned() || unit->hasActed()) {

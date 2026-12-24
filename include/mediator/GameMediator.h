@@ -37,6 +37,8 @@ private:
     std::weak_ptr<GameFacade> facade_;
 
     const IGameRules* rules_ = nullptr;
+    int playerCount_ = 1;
+    int currentPlayer_ = 0;
 
 public:
     GameMediator(std::shared_ptr<ILogger> logger);
@@ -85,5 +87,12 @@ public:
 
     void setRules(const IGameRules* rules) { rules_ = rules; }
     const IGameRules* getRules() const { return rules_; }
+
+    void setPlayerContext(int playerCount, int currentPlayer) {
+        playerCount_ = playerCount;
+        currentPlayer_ = currentPlayer;
+    }
+    int getPlayerCount() const { return playerCount_; }
+    int getCurrentPlayer() const { return currentPlayer_; }
 
 };

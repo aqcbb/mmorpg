@@ -12,6 +12,10 @@ public:
 
     virtual void setup(GameMediator& mediator) const = 0;
 
+    virtual void setup(GameMediator& mediator, int /*playerCount*/) const {
+        setup(mediator);
+    }
+
     virtual void onActionExecuted(GameMediator& mediator, int currentPlayer) const {}
 
     virtual void onTurnEnd(GameMediator& mediator, int currentPlayer) const {}
@@ -35,6 +39,10 @@ public:
 
     virtual bool isEnemyUnit(int) const {
         return false;
+    }
+
+    virtual std::string getHudStatus(const GameMediator&) const {
+        return "";
     }
 
     virtual std::string getObjectiveHint() const {

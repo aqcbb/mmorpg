@@ -261,8 +261,11 @@ private:
 
 public:
     void setup(GameMediator& mediator) const override {
-        auto base = mediator.getBase();
+        setup(mediator, 1);
+    }
 
+    void setup(GameMediator& mediator, int playerCount) const override {
+        auto base = mediator.getBase();
         if (base) {
             base->setHealth(1000);
             base->setMaxUnits(20);
@@ -272,12 +275,19 @@ public:
         mediator.clearObjects();
 
         mediator.createUnit(UnitType::Infantry, 4, 2);
-        mediator.createUnit(UnitType::Archer, 4, 3);
+        if (playerCount == 2) {
+            mediator.createUnit(UnitType::Infantry, 4, 4);
+            mediator.createUnit(UnitType::Archer, 4, 3);
+            mediator.createUnit(UnitType::Archer, 4, 5);
+        }
+        else {
+            mediator.createUnit(UnitType::Archer, 4, 3);
+        }
 
         if (auto unitMgr = mediator.getUnitManager()) {
             for (const auto& u : unitMgr->getAllUnits()) {
                 if (u) {
-                    u->setAttack(u->getDamageValue() + 10);
+                    u->setAttack(u->getDamageValue() + 15);
                 }
             }
         }

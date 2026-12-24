@@ -18,6 +18,7 @@ class SurvivalRules : public IGameRules {
 private:
     mutable std::vector<int> enemyUnitIds_;
     mutable int bossId_ = -1;
+    mutable int currentWave_ = 0;
 
     bool isEnemyId(int id) const {
         return std::find(enemyUnitIds_.begin(), enemyUnitIds_.end(), id) != enemyUnitIds_.end();
@@ -217,8 +218,13 @@ private:
 
 public:
     void setup(GameMediator& mediator) const override {
+        setup(mediator, 1);
+    }
+
+    void setup(GameMediator& mediator, int playerCount) const override {
         enemyUnitIds_.clear();
         bossId_ = -1;
+        currentWave_ = 0;
 
         auto base = mediator.getBase();
         if (base) {
@@ -230,7 +236,14 @@ public:
         mediator.clearObjects();
 
         mediator.createUnit(UnitType::Infantry, 4, 2);
-        mediator.createUnit(UnitType::Archer, 4, 3);
+        if (playerCount == 2) {
+            mediator.createUnit(UnitType::Infantry, 4, 4);
+            mediator.createUnit(UnitType::Archer, 4, 3);
+            mediator.createUnit(UnitType::Archer, 4, 5);
+        }
+        else {
+            mediator.createUnit(UnitType::Archer, 4, 3);
+        }
 
         if (auto unitMgr = mediator.getUnitManager()) {
             for (const auto& u : unitMgr->getAllUnits()) {
@@ -240,9 +253,7 @@ public:
             }
         }
 
-        std::cout << "\n=== SURVIVAL MODE INITIALIZED ===\n";
-        std::cout << "Goal: Defend your base through 15 waves and defeat the Final Boss!\n";
-        std::cout << "Base HP: 500 | Limited resources (120W / 80M / 60E)\n";
+        spawnWave(mediator, 1);
     }
 
     void onTurnEnd(GameMediator& mediator, int) const override {

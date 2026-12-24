@@ -342,8 +342,9 @@ void GameFacade::renderMap() const {
             for (size_t i = 0; i < myUnits.size(); ++i) {
                 const auto& u = myUnits[i];
                 bool done = u->hasMoved() && u->hasActed();
+                std::string ownerTag = ((u->getId() - 1) % 2 == 0) ? "[P1]" : "[P2]";
                 std::cout << (done ? Color::GRAY : Color::LIGHT_GREEN)
-                    << "ID:" << u->getId() << " " << u->getType()
+                    << ownerTag << " ID:" << u->getId() << " " << u->getType()
                     << "(" << u->getPosition().x << "," << u->getPosition().y << ")"
                     << (done ? "[Done]" : "[Ready]") << Color::RESET;
                 if (i + 1 < myUnits.size()) {

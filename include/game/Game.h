@@ -8,6 +8,7 @@
 #include <iostream>
 #include <sstream>
 
+#include "core/Colors.h"
 #include "game/IGameRules.h"
 #include "game/State.h"
 #include "game/TurnStartState.h"
@@ -74,6 +75,9 @@ protected:
 
         case StateTransition::NextTurn:
             onNextTurn();
+            if (mediator_) {
+                mediator_->setPlayerContext(Players, currentPlayer_);
+            }
             currentState_ = std::make_unique<TurnStartState>();
             currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
@@ -140,8 +144,9 @@ public:
         }
 
         currentPlayer_ = rules_.getStartingPlayer() % Players;
+        mediator_->setPlayerContext(Players, currentPlayer_);
         mediator_->setRules(&rules_);
-        rules_.setup(*mediator_);
+        rules_.setup(*mediator_, Players);
         started_ = true;
 
 #ifdef _WIN32
@@ -280,18 +285,35 @@ public:
         }
 
         int unitsBefore = 0;
-        if (this->mediator_ && this->mediator_->getUnitManager()) {
-            unitsBefore = static_cast<int>(
-                this->mediator_->getUnitManager()->getAllUnits().size());
+        int capturedBefore = 0;
+        if (this->mediator_) {
+            if (auto unitMgr = this->mediator_->getUnitManager()) {
+                unitsBefore = static_cast<int>(unitMgr->getAllUnits().size());
+            }
+            for (const auto& cp : this->rules_.getControlPoints()) {
+                if (cp.isCaptured()) ++capturedBefore;
+            }
         }
 
         GameBase<Rules, 2>::processInput(input);
 
-        if (this->mediator_ && this->mediator_->getUnitManager()) {
-            int unitsAfter = static_cast<int>(
-                this->mediator_->getUnitManager()->getAllUnits().size());
-            if (unitsAfter < unitsBefore) {
-                scores_[this->currentPlayer_] += 100 * (unitsBefore - unitsAfter);
+        if (this->mediator_) {
+            if (auto unitMgr = this->mediator_->getUnitManager()) {
+                int unitsAfter = static_cast<int>(unitMgr->getAllUnits().size());
+                if (unitsAfter < unitsBefore) {
+                    scores_[this->currentPlayer_] += 100 * (unitsBefore - unitsAfter);
+                }
+            }
+
+            int capturedAfter = 0;
+            for (const auto& cp : this->rules_.getControlPoints()) {
+                if (cp.isCaptured()) ++capturedAfter;
+            }
+            if (capturedAfter > capturedBefore) {
+                int bonus = 250 * (capturedAfter - capturedBefore);
+                scores_[this->currentPlayer_] += bonus;
+                std::cout << "[PvP] Player " << (this->currentPlayer_ + 1)
+                    << " earned +" << bonus << " pts for capturing a control point!\n";
             }
         }
 
