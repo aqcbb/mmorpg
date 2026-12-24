@@ -9,6 +9,7 @@
 #include "neutral/NeutralObject.h"
 #include "save/MementoData.h"
 #include "facade/GameFacade.h"
+#include "game/IGameRules.h"
 
 class Base;
 class UnitManager;
@@ -34,6 +35,8 @@ private:
     ResearchManager researchManager_;
 
     std::weak_ptr<GameFacade> facade_;
+
+    const IGameRules* rules_ = nullptr;
 
 public:
     GameMediator(std::shared_ptr<ILogger> logger);
@@ -79,5 +82,8 @@ public:
     void clearObjects();
     void saveGame(const std::string& filename);
     void loadGame(const std::string& filename);
+
+    void setRules(const IGameRules* rules) { rules_ = rules; }
+    const IGameRules* getRules() const { return rules_; }
 
 };

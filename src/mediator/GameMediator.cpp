@@ -103,6 +103,10 @@ void GameMediator::moveUnit(int unitId, int x, int y) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit not found"));
         return;
     }
+    if (rules_ && rules_->isEnemyUnit(unitId)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Cannot control enemy unit ID " + std::to_string(unitId)));
+        return;
+    }
     if (unit->isStunned()) {
         if (logger_) logger_->log(LogEvent("ERROR", "UNIT", "Unit is stunned and cannot move"));
         return;
@@ -201,6 +205,10 @@ void GameMediator::attack(int attackerId, int targetId) {
         if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Attacker or target not found"));
         return;
     }
+    if (rules_ && rules_->isEnemyUnit(attackerId)) {
+        if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Cannot command enemy unit ID " + std::to_string(attackerId)));
+        return;
+    }
     if (attacker->isStunned()) {
         if (logger_) logger_->log(LogEvent("ERROR", "COMBAT", "Attacker is stunned"));
         return;
@@ -222,7 +230,10 @@ void GameMediator::attack(int attackerId, int targetId) {
 
     if (dist > range) {
         if (logger_) {
-            std::string reason = isNight ? "Target is out of range (night visibility reduced to 2)" : "Target is out of attack range";
+            std::string reason = "Target is out of range (dist=" + std::to_string(dist) +
+                ", max range=" + std::to_string(range) +
+                ", attacker at (" + std::to_string(attacker->getPosition().x) + "," + std::to_string(attacker->getPosition().y) + ")" +
+                ", target at (" + std::to_string(target->getPosition().x) + "," + std::to_string(target->getPosition().y) + "))";
             logger_->log(LogEvent("ERROR", "COMBAT", reason));
         }
         return;
@@ -614,41 +625,75 @@ void GameMediator::getStats() const {
             << Color::LIGHT_CYAN << "Energy: " << base_->getResources().getEnergy() << Color::RESET << "\n";
     }
 
-    std::cout << "\n" << Color::YELLOW << "[2] UNITS (" << (unitManager_ ? unitManager_->getAllUnits().size() : 0) << ")" << Color::RESET << "\n";
-    if (!unitManager_ || unitManager_->getAllUnits().empty()) {
-        std::cout << "  " << Color::GRAY << "No active units." << Color::RESET << "\n";
-    }
-    else {
+    std::vector<std::shared_ptr<Unit>> playerUnits;
+    std::vector<std::shared_ptr<Unit>> enemyUnits;
+
+    if (unitManager_) {
         for (const auto& u : unitManager_->getAllUnits()) {
-            std::string statusStr = "Ready";
-            std::string statusColor = Color::LIGHT_GREEN;
-            if (u->isStunned()) {
-                statusStr = "STUNNED";
-                statusColor = Color::RED;
+            if (!u) continue;
+            if (rules_ && rules_->isEnemyUnit(u->getId())) {
+                enemyUnits.push_back(u);
             }
-            else if (u->hasMoved() && u->hasActed()) {
-                statusStr = "Done";
-                statusColor = Color::GRAY;
+            else {
+                playerUnits.push_back(u);
             }
-            else if (u->hasMoved() || u->hasActed()) {
-                statusStr = "Partial";
-                statusColor = Color::YELLOW;
-            }
-
-            std::string hpStr = std::to_string(u->getHealth()) + "/" + std::to_string(u->getMaxHealth());
-            std::string posStr = "(" + std::to_string(u->getPosition().x) + "," + std::to_string(u->getPosition().y) + ")";
-
-            std::cout << "  " << Color::CYAN << "ID " << std::left << std::setw(3) << u->getId() << Color::RESET
-                << std::left << std::setw(12) << u->getType()
-                << " | HP: " << Color::LIGHT_GREEN << std::left << std::setw(8) << hpStr << Color::RESET
-                << " | ATK: " << std::left << std::setw(3) << u->getDamageValue()
-                << " DEF: " << std::left << std::setw(3) << u->getArmorValue()
-                << " | Pos: " << std::left << std::setw(8) << posStr
-                << " | " << statusColor << statusStr << Color::RESET << "\n";
         }
     }
 
-    std::cout << "\n" << Color::YELLOW << "[3] BUILDINGS (" << (buildingManager_ ? buildingManager_->getAllBuildings().size() : 0) << ")" << Color::RESET << "\n";
+    auto printUnitRow = [](const std::shared_ptr<Unit>& u, bool isEnemy) {
+        std::string statusStr = "Ready";
+        std::string statusColor = Color::LIGHT_GREEN;
+        if (u->isStunned()) {
+            statusStr = "STUNNED";
+            statusColor = Color::RED;
+        }
+        else if (u->hasMoved() && u->hasActed()) {
+            statusStr = "Done";
+            statusColor = Color::GRAY;
+        }
+        else if (u->hasMoved() || u->hasActed()) {
+            statusStr = "Partial";
+            statusColor = Color::YELLOW;
+        }
+
+        std::string hpStr = std::to_string(u->getHealth()) + "/" + std::to_string(u->getMaxHealth());
+        std::string posStr = "(" + std::to_string(u->getPosition().x) + "," + std::to_string(u->getPosition().y) + ")";
+
+        std::string tag = isEnemy
+            ? (Color::RED + std::string("[ENEMY]    ") + Color::RESET)
+            : (Color::LIGHT_GREEN + std::string("[YOUR UNIT]") + Color::RESET);
+
+        std::cout << "  " << tag << " "
+            << Color::CYAN << "ID " << std::left << std::setw(3) << u->getId() << Color::RESET
+            << std::left << std::setw(12) << u->getType()
+            << " | HP: " << Color::LIGHT_GREEN << std::left << std::setw(8) << hpStr << Color::RESET
+            << " | ATK: " << std::left << std::setw(3) << u->getDamageValue()
+            << " DEF: " << std::left << std::setw(3) << u->getArmorValue()
+            << " | Pos: " << std::left << std::setw(8) << posStr
+            << " | " << statusColor << statusStr << Color::RESET << "\n";
+        };
+
+    std::cout << "\n" << Color::YELLOW << "[2] YOUR UNITS (" << playerUnits.size() << ")" << Color::RESET << "\n";
+    if (playerUnits.empty()) {
+        std::cout << "  " << Color::GRAY << "No active units." << Color::RESET << "\n";
+    }
+    else {
+        for (const auto& u : playerUnits) {
+            printUnitRow(u, false);
+        }
+    }
+
+    std::cout << "\n" << Color::YELLOW << "[3] ENEMY / NEUTRAL UNITS (" << enemyUnits.size() << ")" << Color::RESET << "\n";
+    if (enemyUnits.empty()) {
+        std::cout << "  " << Color::GRAY << "No enemies on the map." << Color::RESET << "\n";
+    }
+    else {
+        for (const auto& u : enemyUnits) {
+            printUnitRow(u, true);
+        }
+    }
+
+    std::cout << "\n" << Color::YELLOW << "[4] BUILDINGS (" << (buildingManager_ ? buildingManager_->getAllBuildings().size() : 0) << ")" << Color::RESET << "\n";
     if (!buildingManager_ || buildingManager_->getAllBuildings().empty()) {
         std::cout << "  " << Color::GRAY << "No buildings constructed." << Color::RESET << "\n";
     }
@@ -666,7 +711,7 @@ void GameMediator::getStats() const {
         }
     }
 
-    std::cout << "\n" << Color::YELLOW << "[4] TECHNOLOGIES" << Color::RESET << "\n";
+    std::cout << "\n" << Color::YELLOW << "[5] TECHNOLOGIES" << Color::RESET << "\n";
     for (const auto& [name, desc] : ResearchManager::getAvailableTechs()) {
         std::string status = "[AVAILABLE]";
         std::string col = Color::GRAY;

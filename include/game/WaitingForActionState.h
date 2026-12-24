@@ -26,10 +26,14 @@ public:
 
     void enter(
         GameMediator&,
-        const IGameRules&,
+        const IGameRules& rules,
         int&,
         int currentPlayer
     ) override {
+        std::string hint = rules.getObjectiveHint();
+        if (!hint.empty()) {
+            std::cout << "[Rules] " << hint << "\n";
+        }
         std::cout << "[Player " << (currentPlayer + 1) << "] Waiting for action...\n> ";
     }
 
@@ -66,6 +70,11 @@ public:
             return StateTransition::EndTurn;
         }
 
+        std::string hint = rules.getObjectiveHint();
+        if (!hint.empty()) {
+            std::cout << "[Rules] " << hint << "\n";
+        }
+        std::cout << "[Player " << (currentPlayer + 1) << "] Waiting for action...\n> ";
         return StateTransition::None;
     }
 };

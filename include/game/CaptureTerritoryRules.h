@@ -106,10 +106,10 @@ private:
             terrain->isPassable(UnitType::Archer);
     }
 
-    void spawnNeutralGuardNear(GameMediator& mediator, const Point& cp) const {
+    int spawnNeutralGuardNear(GameMediator& mediator, const Point& cp) const {
         auto unitMgr = mediator.getUnitManager();
         auto base = mediator.getBase();
-        if (!unitMgr || !base) return;
+        if (!unitMgr || !base) return -1;
 
         const int dx[8] = { 1, -1, 0, 0, 1, -1, 1, -1 };
         const int dy[8] = { 0, 0, 1, -1, 1, 1, -1, -1 };
@@ -131,12 +131,19 @@ private:
             if (logger) logger->setSilent(false);
             base->setMaxUnits(prevMax);
 
-            const auto& units = unitMgr->getAllUnits();
-            if (!units.empty() && units.back()->getPosition().x == gx && units.back()->getPosition().y == gy) {
-                neutralGuardIds_.push_back(units.back()->getId());
-                return;
+            for (const auto& u : unitMgr->getAllUnits()) {
+                if (u && u->getPosition().x == gx && u->getPosition().y == gy) {
+                    u->setHealth(40, 40);
+                    u->setArmor(1);
+                    u->setAttack(12);
+
+                    int id = u->getId();
+                    neutralGuardIds_.push_back(id);
+                    return id;
+                }
             }
         }
+        return -1;
     }
 
     void generateControlPoints(GameMediator& mediator) const {
@@ -213,8 +220,8 @@ private:
         }
 
         for (const auto& position : selected) {
-            controlPoints_.emplace_back(position);
-            spawnNeutralGuardNear(mediator, position);
+            int guardId = spawnNeutralGuardNear(mediator, position);
+            controlPoints_.emplace_back(position, guardId);
         }
     }
 
@@ -228,19 +235,15 @@ private:
         for (auto& point : controlPoints_) {
             if (point.isCaptured()) continue;
 
-            const Point& target = point.getPosition();
-
-            bool guarded = false;
-            for (int guardId : neutralGuardIds_) {
-                auto guard = unitManager->getUnitById(guardId);
-                if (guard && guard->isAlive() && distance(guard->getPosition(), target) <= 1) {
-                    guarded = true;
-                    break;
+            int gid = point.getGuardId();
+            if (gid != -1) {
+                auto guard = unitManager->getUnitById(gid);
+                if (guard && guard->isAlive()) {
+                    continue;
                 }
             }
 
-            if (guarded) continue;
-
+            const Point& target = point.getPosition();
             for (const auto& unit : units) {
                 if (!unit || !unit->isAlive() || isGuardId(unit->getId())) {
                     continue;
@@ -271,6 +274,14 @@ public:
         mediator.createUnit(UnitType::Infantry, 4, 2);
         mediator.createUnit(UnitType::Archer, 4, 3);
 
+        if (auto unitMgr = mediator.getUnitManager()) {
+            for (const auto& u : unitMgr->getAllUnits()) {
+                if (u) {
+                    u->setAttack(u->getDamageValue() + 10);
+                }
+            }
+        }
+
         generateControlPoints(mediator);
 
         std::cout << "\n=== CAPTURE TERRITORY MODE INITIALIZED ===\n";
@@ -290,9 +301,50 @@ public:
         std::cout << "[Control Points Status]:\n";
         for (size_t i = 0; i < controlPoints_.size(); ++i) {
             const Point& p = controlPoints_[i].getPosition();
-            std::cout << "  #" << (i + 1) << " (" << p.x << ", " << p.y << ") - "
-                << (controlPoints_[i].isCaptured() ? "[CAPTURED]" : "[OPEN]") << "\n";
+            std::string status = controlPoints_[i].isCaptured() ? "[CAPTURED]" : "[OPEN]";
+
+            if (!controlPoints_[i].isCaptured()) {
+                for (int guardId : neutralGuardIds_) {
+                    auto g = mediator.getUnitManager()->getUnitById(guardId);
+                    if (g && g->isAlive() && distance(g->getPosition(), p) <= 1) {
+                        status += " (Guarded by Enemy ID=" + std::to_string(guardId) + ")";
+                        break;
+                    }
+                }
+            }
+            std::cout << "  #" << (i + 1) << " (" << p.x << ", " << p.y << ") - " << status << "\n";
         }
+    }
+
+    void onActionExecuted(GameMediator& mediator, int) const override {
+        updateControlPointsStatus(mediator);
+    }
+
+    int getGuardAtPoint(const Point& cp, const GameMediator& mediator) const override {
+        auto unitMgr = mediator.getUnitManager();
+        if (!unitMgr) return -1;
+
+        for (const auto& point : controlPoints_) {
+            if (point.getPosition() == cp) {
+                int gid = point.getGuardId();
+                if (gid != -1) {
+                    auto guard = unitMgr->getUnitById(gid);
+                    if (guard && guard->isAlive()) {
+                        return gid;
+                    }
+                }
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    bool isEnemyUnit(int unitId) const override {
+        return isGuardId(unitId);
+    }
+
+    std::string getObjectiveHint() const override {
+        return "Kill guarding units (red) next to control points, then stand on all 4 points to capture them.";
     }
 
     bool isActionAllowed(
@@ -344,6 +396,10 @@ public:
             base->getHealth() <= 0 ||
             playerUnitsAlive == 0;
     }
+    const std::vector<ControlPoint>& getControlPoints() const override {
+        return controlPoints_;
+    }
+
     int getMaxActionsPerTurn() const override {
         return 3;
     }

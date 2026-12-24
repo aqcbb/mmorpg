@@ -118,6 +118,12 @@ void GameFacade::processInput(const std::string& input) {
         }
     }
 
+    if (mediator_) {
+        if (const auto* rules = mediator_->getRules()) {
+            rules->onActionExecuted(*mediator_, 0);
+        }
+    }
+
     if (input != "help" && input != "stats") {
         #ifdef _WIN32
         system("cls");
@@ -290,6 +296,64 @@ void GameFacade::renderMap() const {
     }
     std::cout << '\n';
 
+    if (const auto* rules = mediator_->getRules()) {
+        const auto& points = rules->getControlPoints();
+        if (!points.empty()) {
+            std::cout << Color::YELLOW << "Control Points: " << Color::RESET;
+            for (size_t i = 0; i < points.size(); ++i) {
+                const Point& pos = points[i].getPosition();
+                bool cap = points[i].isCaptured();
+                int guardId = cap ? -1 : rules->getGuardAtPoint(pos, *mediator_);
+
+                if (cap) {
+                    std::cout << Color::LIGHT_GREEN << "#" << (i + 1)
+                        << "(" << pos.x << "," << pos.y << ")[CAPTURED]" << Color::RESET;
+                }
+                else if (guardId != -1) {
+                    std::cout << Color::RED << "#" << (i + 1)
+                        << "(" << pos.x << "," << pos.y << ")[GUARD ID:" << guardId << "]" << Color::RESET;
+                }
+                else {
+                    std::cout << Color::LIGHT_YELLOW << "#" << (i + 1)
+                        << "(" << pos.x << "," << pos.y << ")[OPEN]" << Color::RESET;
+                }
+
+                if (i + 1 < points.size()) {
+                    std::cout << "  ";
+                }
+            }
+            std::cout << '\n';
+        }
+    }
+    if (unitMgr) {
+        const auto* activeRules = mediator_->getRules();
+        std::vector<std::shared_ptr<Unit>> myUnits;
+        for (const auto& u : unitMgr->getAllUnits()) {
+            if (u && u->isAlive() && (!activeRules || !activeRules->isEnemyUnit(u->getId()))) {
+                myUnits.push_back(u);
+            }
+        }
+
+        std::cout << Color::CYAN << "Your Units: " << Color::RESET;
+        if (myUnits.empty()) {
+            std::cout << Color::GRAY << "None" << Color::RESET;
+        }
+        else {
+            for (size_t i = 0; i < myUnits.size(); ++i) {
+                const auto& u = myUnits[i];
+                bool done = u->hasMoved() && u->hasActed();
+                std::cout << (done ? Color::GRAY : Color::LIGHT_GREEN)
+                    << "ID:" << u->getId() << " " << u->getType()
+                    << "(" << u->getPosition().x << "," << u->getPosition().y << ")"
+                    << (done ? "[Done]" : "[Ready]") << Color::RESET;
+                if (i + 1 < myUnits.size()) {
+                    std::cout << "  ";
+                }
+            }
+        }
+        std::cout << '\n';
+    }
+
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
 
@@ -379,6 +443,27 @@ void GameFacade::renderMap() const {
                 continue;
             }
 
+            if (const auto* rules = mediator_->getRules()) {
+                const ControlPoint* cpHere = nullptr;
+                for (const auto& cp : rules->getControlPoints()) {
+                    if (cp.getPosition().x == x && cp.getPosition().y == y) {
+                        cpHere = &cp;
+                        break;
+                    }
+                }
+
+                if (cpHere) {
+                    std::cout << bgCode;
+                    if (cpHere->isCaptured()) {
+                        std::cout << Color::fg(80, 255, 120) << "C" << Color::RESET;
+                    }
+                    else {
+                        std::cout << Color::fg(255, 215, 0) << "P" << Color::RESET;
+                    }
+                    continue;
+                }
+            }
+
             std::shared_ptr<Unit> unitHere = nullptr;
             for (const auto& u : mediator_->getUnitManager()->getAllUnits()) {
                 if (u->getPosition().x == x && u->getPosition().y == y) {
@@ -391,7 +476,11 @@ void GameFacade::renderMap() const {
                 std::cout << bgCode;
                 std::string uCol = Color::fg(245, 245, 250);
 
-                if (unitHere->isStunned() || unitHere->getStatusEffect() == StatusEffect::Poisoned) {
+                const auto* activeRules = mediator_->getRules();
+                if (activeRules && activeRules->isEnemyUnit(unitHere->getId())) {
+                    uCol = Color::fg(255, 65, 65);
+                }
+                else if (unitHere->isStunned() || unitHere->getStatusEffect() == StatusEffect::Poisoned) {
                     uCol = Color::fg(255, 50, 50);
                 }
                 else if (unitHere->hasMoved() && unitHere->hasActed()) {

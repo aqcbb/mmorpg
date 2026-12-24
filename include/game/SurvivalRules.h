@@ -67,10 +67,14 @@ private:
         auto allUnits = unitMgr->getAllUnits();
         if (allUnits.empty()) return -1;
 
-        auto spawned = allUnits.back();
-        if (!spawned || spawned->getPosition().x != x || spawned->getPosition().y != y) {
-            return -1;
+        std::shared_ptr<Unit> spawned = nullptr;
+        for (const auto& u : unitMgr->getAllUnits()) {
+            if (u && u->getPosition().x == x && u->getPosition().y == y) {
+                spawned = u;
+                break;
+            }
         }
+        if (!spawned) return -1;
 
         spawned->setHealth(spawned->getHealth() + bonusHp, spawned->getMaxHealth() + bonusHp);
         spawned->setAttack(spawned->getDamageValue() + bonusAtk);
@@ -228,6 +232,14 @@ public:
         mediator.createUnit(UnitType::Infantry, 4, 2);
         mediator.createUnit(UnitType::Archer, 4, 3);
 
+        if (auto unitMgr = mediator.getUnitManager()) {
+            for (const auto& u : unitMgr->getAllUnits()) {
+                if (u) {
+                    u->setAttack(u->getDamageValue() + 15);
+                }
+            }
+        }
+
         std::cout << "\n=== SURVIVAL MODE INITIALIZED ===\n";
         std::cout << "Goal: Defend your base through 15 waves and defeat the Final Boss!\n";
         std::cout << "Base HP: 500 | Limited resources (120W / 80M / 60E)\n";
@@ -246,6 +258,14 @@ public:
         std::cout << "[Survival Status] Turn: " << currentTurn
             << " | Active wave enemies: " << enemyUnitIds_.size()
             << " | Base HP: " << (mediator.getBase() ? mediator.getBase()->getHealth() : 0) << "\n";
+    }
+
+    bool isEnemyUnit(int unitId) const override {
+        return isEnemyId(unitId);
+    }
+
+    std::string getObjectiveHint() const override {
+        return "Survive 15 enemy waves and defeat the Final Boss without letting your Base fall.";
     }
 
     bool isActionAllowed(

@@ -119,6 +119,9 @@ public:
 
     virtual void reset() {
         currentState_.reset();
+        if (mediator_) {
+            mediator_->setRules(nullptr);
+        }
         mediator_.reset();
         facade_.reset();
         actionsLeft_ = 0;
@@ -137,8 +140,24 @@ public:
         }
 
         currentPlayer_ = rules_.getStartingPlayer() % Players;
+        mediator_->setRules(&rules_);
         rules_.setup(*mediator_);
         started_ = true;
+
+#ifdef _WIN32
+        system("cls");
+#else
+        system("clear");
+#endif
+        facade_->renderMap();
+
+        std::cout << Color::YELLOW << "\n[COMMANDS]\n"
+            << Color::LIGHT_YELLOW << "help  (show all available commands)\n"
+            << "stats (show game statistics)\n"
+            << "save <filename> \n"
+            << "load <filename>\n"
+            << "restart (back to mode menu)\n"
+            << "exit  (quit game)\n\n" << Color::RESET;
 
         currentState_ = std::make_unique<TurnStartState>();
         currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
