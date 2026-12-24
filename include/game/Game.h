@@ -4,6 +4,9 @@
 #include <stdexcept>
 #include <type_traits>
 #include <string>
+#include <array>
+#include <iostream>
+#include <sstream>
 
 #include "game/IGameRules.h"
 #include "game/State.h"
@@ -16,11 +19,16 @@
 #include "facade/GameFacade.h"
 
 template <typename Rules, int Players>
-class Game {
+class Game;
+
+template <typename Rules, int Players>
+class GameBase {
+    static_assert(std::is_base_of_v<IGameRules, Rules>,
+        "Rules must inherit from IGameRules");
     static_assert(Players == 1 || Players == 2,
         "Game supports only 1 or 2 players");
 
-private:
+protected:
     Rules rules_;
 
     std::shared_ptr<GameMediator> mediator_;
@@ -29,13 +37,23 @@ private:
     std::unique_ptr<State> currentState_;
 
     int actionsLeft_ = 0;
+    int currentPlayer_ = 0;
     bool configured_ = false;
     bool started_ = false;
 
-    Game() = default;
+    GameBase() = default;
+    virtual ~GameBase() = default;
 
-    Game(const Game&) = delete;
-    Game& operator=(const Game&) = delete;
+    GameBase(const GameBase&) = delete;
+    GameBase& operator=(const GameBase&) = delete;
+    GameBase(GameBase&&) = delete;
+    GameBase& operator=(GameBase&&) = delete;
+
+    virtual void onNextTurn() {
+        currentPlayer_ = rules_.getStartingPlayer();
+    }
+
+    virtual void onGameOver() {}
 
     void changeState(StateTransition transition) {
         switch (transition) {
@@ -48,42 +66,45 @@ private:
 
         case StateTransition::EndTurn:
             currentState_ = std::make_unique<TurnEndState>();
-            currentState_->enter(*mediator_, rules_, actionsLeft_);
+            currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
             changeState(currentState_->handleInput(
-                "", *mediator_, *facade_, rules_, actionsLeft_));
+                "", *mediator_, *facade_, rules_, actionsLeft_, currentPlayer_));
             return;
 
         case StateTransition::NextTurn:
+            onNextTurn();
             currentState_ = std::make_unique<TurnStartState>();
-            currentState_->enter(*mediator_, rules_, actionsLeft_);
+            currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
             changeState(currentState_->handleInput(
-                "", *mediator_, *facade_, rules_, actionsLeft_));
+                "", *mediator_, *facade_, rules_, actionsLeft_, currentPlayer_));
             return;
 
         case StateTransition::GameOver:
+            onGameOver();
             currentState_ = std::make_unique<GameOverState>();
             break;
         }
 
         if (currentState_) {
-            currentState_->enter(*mediator_, rules_, actionsLeft_);
+            currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
         }
     }
 
 public:
-    static Game& getInstance() {
-        static Game instance;
+    static Game<Rules, Players>& getInstance() {
+        static Game<Rules, Players> instance;
         return instance;
     }
 
-    void configure(
+    virtual void configure(
         std::shared_ptr<GameMediator> mediator,
         std::shared_ptr<GameFacade> facade
     ) {
         if (configured_) {
-            throw std::logic_error("Game is already configured");
+            throw std::logic_error(
+                "Game is already configured. Call reset() before reconfiguring.");
         }
 
         if (!mediator || !facade) {
@@ -96,7 +117,17 @@ public:
         configured_ = true;
     }
 
-    void start() {
+    virtual void reset() {
+        currentState_.reset();
+        mediator_.reset();
+        facade_.reset();
+        actionsLeft_ = 0;
+        currentPlayer_ = 0;
+        configured_ = false;
+        started_ = false;
+    }
+
+    virtual void start() {
         if (!configured_) {
             throw std::logic_error("Configure game before starting");
         }
@@ -105,25 +136,35 @@ public:
             throw std::logic_error("Game has already been started");
         }
 
+        currentPlayer_ = rules_.getStartingPlayer() % Players;
         rules_.setup(*mediator_);
         started_ = true;
 
         currentState_ = std::make_unique<TurnStartState>();
-        currentState_->enter(*mediator_, rules_, actionsLeft_);
+        currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
         changeState(currentState_->handleInput(
-            "", *mediator_, *facade_, rules_, actionsLeft_));
+            "", *mediator_, *facade_, rules_, actionsLeft_, currentPlayer_));
     }
 
-    void processInput(const std::string& input) {
+    virtual void processInput(const std::string& input) {
         if (!started_ || !currentState_) {
             throw std::logic_error("Game has not been started");
         }
 
         StateTransition transition = currentState_->handleInput(
-            input, *mediator_, *facade_, rules_, actionsLeft_);
+            input, *mediator_, *facade_, rules_, actionsLeft_, currentPlayer_);
 
         changeState(transition);
+    }
+
+    bool isGameOver() const {
+        return currentState_ &&
+            std::string(currentState_->getName()) == "GameOverState";
+    }
+
+    int getCurrentPlayer() const {
+        return currentPlayer_;
     }
 
     const char* getRulesName() const {
@@ -138,5 +179,110 @@ public:
 
     static constexpr int getPlayerCount() {
         return Players;
+    }
+};
+
+template <typename Rules, int Players>
+class Game : public GameBase<Rules, Players> {
+    friend class GameBase<Rules, Players>;
+private:
+    Game() = default;
+};
+
+template <typename Rules>
+class Game<Rules, 2> : public GameBase<Rules, 2> {
+    friend class GameBase<Rules, 2>;
+private:
+    std::array<int, 2> scores_{ 0, 0 };
+
+    Game() = default;
+
+    bool ownsUnit(int playerIndex, int unitId) const {
+        return ((unitId - 1) % 2) == playerIndex;
+    }
+
+    bool validatePlayerOwnership(const std::string& input) const {
+        std::istringstream iss(input);
+        std::string cmd;
+        iss >> cmd;
+
+        if (cmd == "move" || cmd == "attack" || cmd == "collect" || cmd == "heal") {
+            int unitId = 0;
+            if (iss >> unitId) {
+                if (!ownsUnit(this->currentPlayer_, unitId)) {
+                    std::cout << "[PvP] Unit ID " << unitId
+                        << " belongs to Player " << (2 - this->currentPlayer_) << "!\n> ";
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+protected:
+    void onNextTurn() override {
+        this->currentPlayer_ = (this->currentPlayer_ + 1) % 2;
+        std::cout << "\n--- Switching turn to Player "
+            << (this->currentPlayer_ + 1)
+            << " | Score: P1=" << scores_[0]
+            << " vs P2=" << scores_[1] << " ---\n";
+    }
+
+    void onGameOver() override {
+        std::cout << "\n=== 2-PLAYER MATCH RESULTS ===\n";
+        std::cout << "Player 1 score: " << scores_[0] << "\n";
+        std::cout << "Player 2 score: " << scores_[1] << "\n";
+        if (scores_[0] > scores_[1]) {
+            std::cout << "Winner: Player 1!\n";
+        }
+        else if (scores_[1] > scores_[0]) {
+            std::cout << "Winner: Player 2!\n";
+        }
+        else {
+            std::cout << "Result: Draw!\n";
+        }
+    }
+
+public:
+    void reset() override {
+        GameBase<Rules, 2>::reset();
+        scores_ = { 0, 0 };
+    }
+
+    void start() override {
+        GameBase<Rules, 2>::start();
+        std::cout << "[PvP Mode] Player 1 controls odd Unit IDs (1, 3, ...), "
+            << "Player 2 controls even Unit IDs (2, 4, ...).\n> ";
+    }
+
+    void processInput(const std::string& input) override {
+        if (!this->isGameOver() && !validatePlayerOwnership(input)) {
+            return;
+        }
+
+        int unitsBefore = 0;
+        if (this->mediator_ && this->mediator_->getUnitManager()) {
+            unitsBefore = static_cast<int>(
+                this->mediator_->getUnitManager()->getAllUnits().size());
+        }
+
+        GameBase<Rules, 2>::processInput(input);
+
+        if (this->mediator_ && this->mediator_->getUnitManager()) {
+            int unitsAfter = static_cast<int>(
+                this->mediator_->getUnitManager()->getAllUnits().size());
+            if (unitsAfter < unitsBefore) {
+                scores_[this->currentPlayer_] += 100 * (unitsBefore - unitsAfter);
+            }
+        }
+
+        if (input.rfind("collect", 0) == 0) {
+            scores_[this->currentPlayer_] += 25;
+        }
+    }
+
+    int getPlayerScore(int playerIndex) const {
+        if (playerIndex < 0 || playerIndex > 1) return 0;
+        return scores_[playerIndex];
     }
 };
