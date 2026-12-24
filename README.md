@@ -1,97 +1,123 @@
 # MMORPG
 
-[![Version](https://img.shields.io/badge/version-5.2.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
+[![Version](https://img.shields.io/badge/version-6.0.0-green.svg)](https://github.com/aqcbb/mmorpg/releases)
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)]()
 
 Лабораторная работа по ООП
 
 **Язык:** C++17. **Сборка:** Visual Studio 2022
 
-## Архитектура и UML
+## Параметризация игры, правила и управление ходами
 
-Проект представляет собой консольную тактическую стратегию с 24-bit TrueColor RGB графикой, построенную на базе паттернов проектирования:
-1. **Фасад (Facade)** — `GameFacade` предоставляет единый интерфейс для управления игрой, рендерингом и сохранениями.
-2. **Посредник (Mediator)** — `GameMediator` координирует `Base`, `UnitManager`, `BuildingManager`, `ResearchManager`, `CombatSystem` и `TimeManager`.
-3. **Команда (Command)** — Действия оформлены как классы (`CreateUnitCommand`, `MoveUnitCommand`, `SaveCommand` и др.) с поддержкой отмены (`undo`) через `CommandHistory`.
-4. **Цепочка обязанностей (Chain of Responsibility)** — Обработка и строгая валидация пользовательского ввода идут по цепочке хендлеров (`*Handler`).
-5. **Адаптер и Прокси (Adapter & Proxy)** — `ILogFormatter` (`JSON`, `CSV`, `Text`) и `LoggingProxy` для гибкого логирования, а также `TerrainProxy` для контроля доступа к карте.
-6. **Наблюдатель, Стратегия, Фабрика и Прототип** — подписка на события юнитов (`IObserver`), поведение нейтральных объектов (`IInteractionStrategy`), создание юнитов (`UnitFactory` + Flyweight `UnitTypeInfo` + `clone()`).
-7. **Снимок (Memento)** — Сохранение и восстановление полного состояния игры с проверкой целостности.
-### UML-диаграмма (Сериализация)
+### Архитектура и паттерны проектирования
 
-```mermaid
-classDiagram
-    class GameFacade {
-        +createMemento() GameMemento
-        +restore(GameMemento)
-        +saveGame(string)
-        +loadGame(string)
-    }
-    class GameMemento {
-        +UnitData unitsData
-        +BaseData baseData
-        +MapData mapData
-        +NeutralObjectData objectsData
-        +GameProgressData progressData
-        +int version
-        +string checksum
-    }
-    class GameSaver {
-        +save(GameFacade, string)
-    }
-    class GameLoader {
-        +load(string) GameMemento
-    }
-    class FileValidator {
-        +calculateChecksum(string) uint32_t
-        +validateChecksum(string, uint32_t) bool
-        +validateJsonStructure(string) bool
-        +validateAndExtractBody(string, string, string) bool
-        +validate(string) bool
-    }
+1. **Параметризованный класс `Game<Rules, Players>` и частичная специализация (`include/game/Game.h`)**
+   - Общая логика сессии и машины состояний вынесена в базовый шаблон `GameBase<Rules, Players>`, проверяющий на этапе компиляции (`static_assert`), что `Rules` наследует `IGameRules`, а `Players` равен `1` или `2`.
+   - Основной шаблон `Game<Rules, Players>` реализует одиночную игру (миссия или защита базы).
+   - Частичная специализация `Game<Rules, 2>` реализует соревновательный режим на двух игроков: поочерёдное переключение текущего игрока (`Player 1` / `Player 2`), разделение юнитов по владельцам (нечётные ID — Игрок 1, чётные ID — Игрок 2) и раздельный подсчёт очков (`scores_`) с определением победителя.
 
-    GameFacade ..> GameMemento : creates
-    GameSaver --> GameFacade : uses
-    GameLoader ..> GameMemento : returns
-    GameLoader --> FileValidator : uses
+2. **Паттерн «Синглтон» (Singleton)**
+   - Доступ к игровой сессии осуществляется строго через `Game<Rules, Players>::getInstance()`.
+   - Конструктор скрыт (`private`), копирование и перемещение запрещены (`= delete`).
+   - Повторный вызов `configure()` без явного сброса выбрасывает `std::logic_error`. Для запуска новой сессии с другой конфигурацией используется явный метод `reset()`. Снимки состояния при этом делаются независимо через паттерн `Memento` (`GameFacade::createMemento()` / `restore()`).
+
+3. **Паттерн «Состояние» (State) (`include/game/State.h`)**
+   - Управление жизненным циклом хода реализовано через иерархию состояний с вызовами `enter()` и `exit()` при переходах в `GameBase::changeState()` и логированием переходов через `LoggingProxy`:
+     - `TurnStartState` — сброс счётчика действий (`actionsLeft_`) согласно правилам.
+     - `WaitingForActionState` — приём команд игрока, проверка ограничений правил (`isActionAllowed()`), делегирование выполнения в `GameFacade` и уменьшение счётчика действий.
+     - `TurnEndState` — завершение хода в `GameMediator`, вызов логики конца хода правил (`onTurnEnd()`), проверка условий победы/поражения и переход либо к следующему ходу (`nextTurn()`), либо в `GameOverState`.
+     - `GameOverState` — завершение партии, вывод итогового результата и блокировка игровых команд до перезапуска (`restart`).
+
+### Диаграмма взаимодействия классов
+
+```text
++-----------------------------------+
+
+|      Game<Rules, Players>         |  (Template + Partial Specialization <Rules, 2>, Singleton)
+|-----------------------------------|
+| - rules_: Rules                   |
+| - currentState_: unique_ptr<State>|
+| - currentPlayer_: int             |
+| - actionsLeft_: int               |
+|-----------------------------------|
+| + getInstance()                   |
+| + configure() / reset()           |
+| + start() / nextTurn()            |
+| + processInput() / changeState()  |
++-----------------+-----------------+
+
+                  | manages                     | uses
+                  v                             v
++-----------------------------------+   +-------------------------------+
+
+|          <<abstract>>             |   |         <<interface>>         |
+|              State                |   |          IGameRules           |
+|-----------------------------------|   |-------------------------------|
+| + enter() / exit()                |   | + setup(mediator, players)    |
+| + handleInput()                   |   | + onActionExecuted()          |
++-----------------+-----------------+   | + onTurnEnd()                 |
+                  ^                     | + isActionAllowed()           |
+
+                  |                     | + isVictory() / isDefeat()    |
+    +-------------+-------------+       +---------------+---------------+
+
+    |             |             |                       ^
++---+----+  +-----+------+  +---+--------+              |
+
+|TurnStart| |WaitingFor  |  |TurnEnd /   |      +-------+--------+
+|State    | |ActionState |  |GameOver    |      |                |
++---------+ +-----+------+  +------------+  +---+-----------+ +--+------------+
+
+                  | delegates               |Capture        | |SurvivalRules  |
+                  v                         |TerritoryRules | |               |
++-----------------------------------+       +---------------+ +---------------+
+
+|            GameFacade             |
+|-----------------------------------|
+| + processInput() / renderMap()    |
+| + createMemento() / restore()     |
++-----------------+-----------------+
+                  | coordinates
+                  v
++-----------------------------------+
+
+|           GameMediator            |
+|  (Base, UnitManager, TerrainMap)  |
++-----------------------------------+
 ```
 
-## Предметная область
+### Режимы игры
 
-* **Base** — управляет юнитами, ресурсами (`Wood`, `Metal`, `Energy`), зданиями и лимитом армии.
-* **Unit** — 8 классов юнитов (`Infantry`, `Archer`, `Mage`, `FlyingUnit`, `Scout`, `Tank`, `Worker`, `Medic`) со статусами (яд, оглушение), очками движения/действий и поддержкой `undo`.
-* **Building** — 5 типов зданий (`Barracks`, `Laboratory`, `PowerPlant`, `Warehouse`, `Hospital`) со строительством по ходам, специализацией найма и пассивными эффектами (генерация ресурсов, лечение ближайших юнитов).
-* **Research** — система технологий (`armor`, `attack`, `health`, `capacity`), требующая наличия построенной `Laboratory`.
-* **Terrain & Time** — ландшафт (`Plains`, `Forest`, `Swamp`, `Mountains`) с бонусами укрытия в бою и смена времени суток (`Morning`, `Afternoon`, `Evening`, `Night`) с динамическим RGB-освещением и ночными модификаторами.
-* **NeutralObject** — интерактивные объекты окружения (`TreasureChest`, `Trap`, `Altar`, `EnergySource`) с зарядами и стратегиями эффектов.
+1. **Захват территории (`CaptureTerritoryRules`)**
+   - **Цель:** уничтожить нейтральных охранников у 4 контрольных точек и захватить все точки на карте.
+   - **Особенности:** старт с базой и отрядом юнитов; ограничение на спавн новых юнитов (разрешено только в пределах 2 клеток от периметра базы); в режиме на 2 игроков начисляются очки за убийство охранников (`+100`) и захват точек (`+250`).
 
-## Демонстрационные сценарии
+2. **Выживание (`SurvivalRules`)**
+   - **Цель:** защитить базу с ограниченным запасом прочности (`500 HP`) и стартовых ресурсов в течение 15 волн врагов и победить финального Босса на 15-й волне.
+   - **Особенности:** каждая следующая волна сильнее предыдущей; враги продвигаются к базе и атакуют юнитов/базу в конце хода; ручной спавн нейтральных объектов запрещён.
 
-### Сценарий 1: Сохранение текущего состояния
-Создание юнита и его перемещение, затем сохранение полного состояния игры в файл `game1.sav`.
-![Сценарий 1](docs/save.gif)
+### Сборка и запуск
 
-### Сценарий 2: Загрузка сохранённого состояния
-Загрузка из файла `game1.sav` и проверка
-![Сценарий 2](docs/load.gif)
+#### Visual Studio (Windows)
+1. Откройте решение `mmorpg.sln` в Visual Studio 2022.
+2. Выберите конфигурацию `Debug` или `Release` (платформа `x64`).
+3. Соберите и запустите проект (`Ctrl + F5`).
 
-### Сценарий 3: Загрузка повреждённого файла
-Изменение байтов в сохранении приводит к ошибке и отмене загрузки
-![Сценарий 3](docs/corrupted.gif)
+#### Компиляция через командную строку (g++ / MSVC)
+```bash
+# Linux / macOS / MinGW (C++17 или новее)
+g++ -std=c++17 -Iinclude src/main.cpp src/base/*.cpp src/building/*.cpp src/combat/*.cpp src/command/commands/*.cpp src/facade/*.cpp src/factories/*.cpp src/handler/handlers/*.cpp src/logging/*.cpp src/manager/*.cpp src/mediator/*.cpp src/save/*.cpp src/terrain/*.cpp src/units/*.cpp -o mmorpg
+./mmorpg
+```
 
-### Сценарий 4: Сохранение во время игры (откат)
-Сохранение в середине игры, изменение состояния и откат к сохраненному моменту.
-![Сценарий 4](docs/rollback.gif)
-
-## Безопасность и RAII
-
-**RAII (Resource Acquisition Is Initialization):**
-* `FileLogger` и `GameSaver`/`GameLoader` используют `std::ofstream`/`std::ifstream`. Файлы автоматически закрываются при выходе из области видимости.
-
-**Валидация и строгий парсинг:**
-* Сигнатура: `GAME_SAVE_V1`, версия: `1`.
-* Контрольная сумма: сквозной расчёт и сверка **CRC32** от JSON-тела файла за один проход чтения (хеш также хранится внутри `GameMemento`).
-* Проверка синтаксической структуры JSON и разбор через рекурсивный парсер (`parseJsonStrict`).
-
-**Независимость состояния:**
-* `GameMemento` хранит глубокие копии данных (`UnitData`, `BaseData`, `MapData`, `NeutralObjectData`, `GameProgressData`), а при загрузке точно восстанавливает исходные ID юнитов, зданий и подписки наблюдателей.
+### Основные команды в игре
+- `move <unitId> <x> <y>` — переместить юнита
+- `attack <attackerId> <targetId>` — атаковать цель
+- `create <type> <x> <y>` — создать юнита у базы
+- `build <type> <x> <y>` — построить здание
+- `collect <unitId> <x> <y>` — собрать ресурсы
+- `stats` — подробная статистика базы, своих юнитов и врагов
+- `end_turn` / `next_turn` — завершить текущий ход
+- `save <file>` / `load <file>` — сохранить или загрузить игру (Memento)
+- `restart` — сбросить сессию Singleton и вернуться в меню выбора режима
+- `exit` / `end_game` — выйти из игры
