@@ -65,6 +65,9 @@ public:
     std::shared_ptr<TerrainMap> getTerrainMap() const { return terrainMap_; }
 
     TimeManager& getTimeManager() { return timeManager_; }
+    const TimeManager& getTimeManager() const {
+        return timeManager_;
+    }
     void endTurn();
 
     ResearchManager& getResearchManager() { return researchManager_; }
