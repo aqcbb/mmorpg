@@ -2,6 +2,8 @@
 #include "facade/GameFacade.h"
 #include "logging/LoggingProxy.h"
 #include "core/Colors.h"
+#include "game/Game.h"
+#include "game/CaptureTerritoryRules.h"
 #include <iostream>
 #include <string>
 
@@ -14,9 +16,12 @@ int main() {
     auto logger = std::make_shared<LoggingProxy>();
     auto mediator = std::make_shared<GameMediator>(logger);
     auto facade = std::make_shared<GameFacade>(mediator, logger);
+
     facade->init();
 
-    facade->processInput("");
+    auto& game = Game<CaptureTerritoryRules, 1>::getInstance();
+    game.configure(mediator, facade);
+    game.start();
 
     std::string input;
     while (true) {
@@ -29,7 +34,7 @@ int main() {
             continue;
         }
 
-        facade->processInput(input);
+        game.processInput(input);
     }
 
     std::cout << "Game closed.\n";
