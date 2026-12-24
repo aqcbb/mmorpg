@@ -325,6 +325,12 @@ void GameFacade::renderMap() const {
             std::cout << '\n';
         }
     }
+    if (const auto* rules = mediator_->getRules()) {
+        std::string hudStatus = rules->getHudStatus(*mediator_);
+        if (!hudStatus.empty()) {
+            std::cout << Color::LIGHT_RED << hudStatus << Color::RESET << '\n';
+        }
+    }
     if (unitMgr) {
         const auto* activeRules = mediator_->getRules();
         std::vector<std::shared_ptr<Unit>> myUnits;
