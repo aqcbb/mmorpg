@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include <string>
+
 class GameMediator;
 class GameFacade;
 class IGameRules;
@@ -23,7 +25,8 @@ public:
     virtual void enter(
         GameMediator& mediator,
         const IGameRules& rules,
-        int& actionsLeft
+        int& actionsLeft,
+        int currentPlayer
     ) = 0;
 
     virtual StateTransition handleInput(
@@ -31,7 +34,8 @@ public:
         GameMediator& mediator,
         GameFacade& facade,
         const IGameRules& rules,
-        int& actionsLeft
+        int& actionsLeft,
+        int currentPlayer
     ) = 0;
 
     virtual void exit() {}

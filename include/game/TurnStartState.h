@@ -13,13 +13,13 @@ public:
     void enter(
         GameMediator&,
         const IGameRules& rules,
-        int& actionsLeft
+        int& actionsLeft,
+        int currentPlayer
     ) override {
         actionsLeft = rules.getMaxActionsPerTurn();
 
-        std::cout << "\n=== New turn ===\n";
-        std::cout << "Available actions: "
-            << actionsLeft << "\n";
+        std::cout << "\n=== New turn (Player " << (currentPlayer + 1) << ") ===\n";
+        std::cout << "Available actions: " << actionsLeft << "\n";
     }
 
     StateTransition handleInput(
@@ -27,7 +27,8 @@ public:
         GameMediator&,
         GameFacade&,
         const IGameRules&,
-        int&
+        int&,
+        int
     ) override {
         return StateTransition::WaitingForAction;
     }

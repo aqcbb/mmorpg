@@ -12,9 +12,11 @@ public:
     void enter(
         GameMediator&,
         const IGameRules&,
-        int&
+        int&,
+        int
     ) override {
         std::cout << "\n=== GAME OVER ===\n";
+        std::cout << "Type 'restart' to return to mode selection or 'exit' to quit.\n> ";
     }
 
     StateTransition handleInput(
@@ -22,10 +24,10 @@ public:
         GameMediator&,
         GameFacade&,
         const IGameRules&,
-        int&
+        int&,
+        int
     ) override {
-        std::cout << "Game is over. Input ignored.\n";
-
+        std::cout << "Game is over. Type 'restart' or 'exit'.\n> ";
         return StateTransition::None;
     }
 };

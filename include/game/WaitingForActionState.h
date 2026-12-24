@@ -3,7 +3,22 @@
 #include "State.h"
 #include <iostream>
 
+#include "State.h"
+#include "IGameRules.h"
+#include "facade/GameFacade.h"
+#include <iostream>
+#include <sstream>
+
 class WaitingForActionState : public State {
+private:
+    static bool isFreeCommand(const std::string& input) {
+        std::istringstream iss(input);
+        std::string cmd;
+        iss >> cmd;
+        return cmd == "help" || cmd == "stats" || cmd == "map" ||
+            cmd == "save" || cmd == "load" || cmd == "log" || cmd == "undo";
+    }
+
 public:
     const char* getName() const override {
         return "WaitingForActionState";
@@ -12,17 +27,19 @@ public:
     void enter(
         GameMediator&,
         const IGameRules&,
-        int&
+        int&,
+        int currentPlayer
     ) override {
-        std::cout << "Waiting for player action...\n";
+        std::cout << "[Player " << (currentPlayer + 1) << "] Waiting for action...\n> ";
     }
 
     StateTransition handleInput(
         const std::string& input,
-        GameMediator&,
+        GameMediator& mediator,
         GameFacade& facade,
-        const IGameRules&,
-        int& actionsLeft
+        const IGameRules& rules,
+        int& actionsLeft,
+        int currentPlayer
     ) override {
         if (input == "end_turn") {
             return StateTransition::EndTurn;
@@ -32,12 +49,18 @@ public:
             return StateTransition::EndTurn;
         }
 
+        if (!rules.isActionAllowed(input, mediator, currentPlayer)) {
+            std::cout << "[Rules] Action forbidden by '" << rules.getName() << "' rules!\n> ";
+            return StateTransition::None;
+        }
+
         facade.processInput(input);
 
-        --actionsLeft;
-
-        std::cout << "Remaining actions: "
-            << actionsLeft << "\n";
+        if (!isFreeCommand(input)) {
+            --actionsLeft;
+            std::cout << "[Player " << (currentPlayer + 1)
+                << "] Remaining actions: " << actionsLeft << "\n";
+        }
 
         if (actionsLeft <= 0) {
             return StateTransition::EndTurn;
