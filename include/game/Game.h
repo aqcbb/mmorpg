@@ -18,6 +18,7 @@
 
 #include "mediator/GameMediator.h"
 #include "facade/GameFacade.h"
+#include "logging/LogEvent.h"
 
 template <typename Rules, int Players>
 class Game;
@@ -50,6 +51,10 @@ protected:
     GameBase(GameBase&&) = delete;
     GameBase& operator=(GameBase&&) = delete;
 
+    void nextTurn() {
+        changeState(StateTransition::NextTurn);
+    }
+
     virtual void onNextTurn() {
         currentPlayer_ = rules_.getStartingPlayer();
     }
@@ -57,6 +62,14 @@ protected:
     virtual void onGameOver() {}
 
     void changeState(StateTransition transition) {
+        if (transition == StateTransition::None) {
+            return;
+        }
+
+        if (currentState_) {
+            currentState_->exit();
+        }
+
         switch (transition) {
         case StateTransition::None:
             return;
@@ -67,6 +80,9 @@ protected:
 
         case StateTransition::EndTurn:
             currentState_ = std::make_unique<TurnEndState>();
+            if (mediator_ && mediator_->getLogger()) {
+                mediator_->getLogger()->log(LogEvent("INFO", "STATE", "Transitioned to TurnEndState"));
+            }
             currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
             changeState(currentState_->handleInput(
@@ -79,6 +95,9 @@ protected:
                 mediator_->setPlayerContext(Players, currentPlayer_);
             }
             currentState_ = std::make_unique<TurnStartState>();
+            if (mediator_ && mediator_->getLogger()) {
+                mediator_->getLogger()->log(LogEvent("INFO", "STATE", "Transitioned to TurnStartState"));
+            }
             currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
 
             changeState(currentState_->handleInput(
@@ -92,6 +111,11 @@ protected:
         }
 
         if (currentState_) {
+            if (mediator_ && mediator_->getLogger()) {
+                mediator_->getLogger()->log(
+                    LogEvent("INFO", "STATE", std::string("Transitioned to ") + currentState_->getName())
+                );
+            }
             currentState_->enter(*mediator_, rules_, actionsLeft_, currentPlayer_);
         }
     }
