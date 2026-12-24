@@ -221,6 +221,7 @@
     <ClInclude Include="include\core\Position.h" />
     <ClInclude Include="include\core\Resources.h" />
     <ClInclude Include="include\game\CaptureTerritoryRules.h" />
+    <ClInclude Include="include\game\ControlPoint.h" />
     <ClInclude Include="include\game\Game.h" />
     <ClInclude Include="include\game\GameOverState.h" />
     <ClInclude Include="include\game\IGameRules.h" />

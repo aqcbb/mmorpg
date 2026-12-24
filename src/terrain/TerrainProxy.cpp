@@ -5,13 +5,10 @@ TerrainProxy::TerrainProxy(std::shared_ptr<Terrain> realTerrain) : realTerrain_(
 
 bool TerrainProxy::isPassable(UnitType type) const {
 	if (type == UnitType::FlyingUnit) {
-		std::cout << "[TerrainProxy] Flying unit passes freely\n";
 		return true;
 	}
 
-	bool result = realTerrain_->isPassable(type);
-	std::cout << "[TerrainProxy] isPassable(" << static_cast<int>(type) << ") = " << (result ? "true" : "false") << "\n";
-	return result;
+	return realTerrain_->isPassable(type);
 }
 
 double TerrainProxy::getSpeedModifier(UnitType type) const {
