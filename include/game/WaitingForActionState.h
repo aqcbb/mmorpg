@@ -45,7 +45,7 @@ public:
         int& actionsLeft,
         int currentPlayer
     ) override {
-        if (input == "end_turn") {
+        if (input == "end_turn" || input == "next_turn") {
             return StateTransition::EndTurn;
         }
 

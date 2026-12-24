@@ -36,7 +36,7 @@ SessionResult runGame(std::shared_ptr<LoggingProxy> logger) {
             return SessionResult::Exit;
         }
 
-        if (input == "exit" || input == "quit") {
+        if (input == "exit" || input == "quit" || input == "end_game") {
             game.reset();
             return SessionResult::Exit;
         }
@@ -74,7 +74,8 @@ int main() {
         std::cout << "Your choice: ";
 
         std::string modeChoice;
-        if (!std::getline(std::cin, modeChoice) || modeChoice == "0" || modeChoice == "exit") {
+        if (!std::getline(std::cin, modeChoice) ||
+            modeChoice == "0" || modeChoice == "exit" || modeChoice == "end_game") {
             break;
         }
 
